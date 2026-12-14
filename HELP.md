@@ -2,6 +2,9 @@
 
 Open. Write. Nothing else.
 
+No cloud. No AI. No account. Your files never leave your Mac.
+Native macOS. Open source.
+
 ## Write
 
 Open: today's page where you left it, or blank paper. Type. It saves
