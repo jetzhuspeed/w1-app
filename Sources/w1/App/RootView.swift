@@ -19,7 +19,7 @@ struct RootView: View {
             }
             .animation(.easeOut(duration: 0.18), value: appState.libraryVisible)
 
-            if appState.isFullscreen && !appState.topFadeSuppressed {
+            if appState.topFadeVisible {
                 LinearGradient(
                     colors: [Color(nsColor: colors.background), Color(nsColor: colors.background).opacity(0)],
                     startPoint: .top,
@@ -33,7 +33,7 @@ struct RootView: View {
         .frame(minWidth: 480, minHeight: 360)
         .background(Color(nsColor: colors.background))
         .preferredColorScheme(appState.appearance.colorScheme)
-        .animation(.easeOut(duration: 0.2), value: appState.topFadeSuppressed)
+        .animation(.easeOut(duration: 0.2), value: appState.topFadeVisible)
         .background {
             if appState.libraryVisible {
                 Button("") { appState.closeLibrary() }

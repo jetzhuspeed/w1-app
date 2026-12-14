@@ -12,8 +12,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     private var windowObserver: NSObjectProtocol?
     private var fullscreenObservers: [NSObjectProtocol] = []
     private var mouseMonitor: Any?
-    private var lastBoundsY: CGFloat = 0
-    private var fadeRestoreWorkItem: DispatchWorkItem?
 
     init(appState: AppState) {
         self.appState = appState
@@ -115,6 +113,8 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
                           window === self.scrollView.window else { return }
                     self.appState.isFullscreen = window.styleMask.contains(.fullScreen)
                     self.updateBottomInset()
+                    self.typewriterScrollIfNeeded()
+                    self.refreshTopFade()
                 }
             })
         }
@@ -168,7 +168,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             scroll.desiredBottomInset = max(0, clipHeight * config.bottomWhitespaceFraction - config.topInset)
             scroll.contentInsets = scroll.contentInsets
         }
-        typewriterScrollIfNeeded()
     }
 
     func focusEditor() {
@@ -244,16 +243,11 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     private func boundsChanged() {
         let y = scrollView.contentView.bounds.origin.y
         appState.session.scrollY = y
-        if y < lastBoundsY - 0.5 {
-            appState.topFadeSuppressed = true
-            fadeRestoreWorkItem?.cancel()
-            let work = DispatchWorkItem { [weak self] in
-                self?.appState.topFadeSuppressed = false
-            }
-            fadeRestoreWorkItem = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
-        }
-        lastBoundsY = y
+        refreshTopFade()
+    }
+
+    private func refreshTopFade() {
+        appState.topFadeVisible = appState.isFullscreen && scrollView.contentView.bounds.origin.y > 1
     }
 
     private func typewriterScrollIfNeeded(force: Bool = false) {

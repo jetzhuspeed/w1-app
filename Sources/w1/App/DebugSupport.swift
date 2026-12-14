@@ -52,12 +52,22 @@ enum DebugSupport {
         case "fullscreen":
             NSApp.keyWindow?.toggleFullScreen(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { dumpWindow() }
-        case "scrollup":
-            if let textView = NSApp.keyWindow?.firstResponder as? NSTextView,
+        case "scrolltop":
+            if let textView = findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView),
                let scroll = textView.enclosingScrollView {
-                let y = max(0, scroll.contentView.bounds.origin.y - 200)
+                scroll.contentView.scroll(to: .zero)
+                scroll.reflectScrolledClipView(scroll.contentView)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
+        case "scrollup":
+            if let textView = findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView),
+               let scroll = textView.enclosingScrollView {
+                let before = scroll.contentView.bounds.origin.y
+                let y = max(0, before - 200)
                 scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
                 scroll.reflectScrolledClipView(scroll.contentView)
+                let after = scroll.contentView.bounds.origin.y
+                try? "before=\(before) target=\(y) after=\(after) docH=\(textView.frame.height) insets=\(scroll.contentInsets.bottom) clipH=\(scroll.contentView.bounds.height)\n".write(toFile: "/tmp/w1-scroll.txt", atomically: true, encoding: .utf8)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
         case "probe":
@@ -245,7 +255,7 @@ enum DebugSupport {
         cursor: \(AppState.shared.session.cursorLocation)
         textLength: \(AppState.shared.session.text.count)
         fullscreen: \(AppState.shared.isFullscreen)
-        fadeSuppressed: \(AppState.shared.topFadeSuppressed)
+        topFade: \(AppState.shared.topFadeVisible)
         scrollY: \(AppState.shared.session.scrollY)
         appearance: \(AppState.shared.appearance.rawValue)
         effective: \(NSApp.effectiveAppearance.name.rawValue)

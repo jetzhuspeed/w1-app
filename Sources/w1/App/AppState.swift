@@ -10,7 +10,7 @@ final class AppState: ObservableObject {
     @Published var libraryVisible = false
     @Published var saveErrorMessage: String?
     @Published var isFullscreen = false
-    @Published var topFadeSuppressed = false
+    @Published var topFadeVisible = false
 
     let configuration = EditorConfiguration()
     let session: DocumentSession
