@@ -21,7 +21,9 @@ final class AppState: ObservableObject {
     private init() {
         let store = DocumentStore(folderURL: WritingFolderStore.resolve())
         self.store = store
-        self.appearance = AppStateStore.appearance
+        let resolvedAppearance = AppStateStore.appearance ?? Self.systemAppearance()
+        self.appearance = resolvedAppearance
+        AppStateStore.appearance = resolvedAppearance
 
         var document: WritingDocument?
         var restoreCursor: Int?
@@ -99,6 +101,11 @@ final class AppState: ObservableObject {
     }
 
     // MARK: - Appearance
+
+    static func systemAppearance() -> AppearanceMode {
+        // NSApp.effectiveAppearance is not settled this early in launch.
+        UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" ? .dark : .light
+    }
 
     func setAppearance(_ mode: AppearanceMode) {
         appearance = mode

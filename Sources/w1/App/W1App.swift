@@ -34,6 +34,7 @@ struct W1App: App {
                         Text(mode.label).tag(mode)
                     }
                 }
+                .pickerStyle(.inline)
             }
         }
 

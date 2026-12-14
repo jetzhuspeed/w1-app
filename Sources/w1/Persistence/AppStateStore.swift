@@ -11,9 +11,9 @@ enum AppStateStore {
         static let scrollY = "scrollY"
     }
 
-    static var appearance: AppearanceMode {
-        get { AppearanceMode(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system }
-        set { defaults.set(newValue.rawValue, forKey: Key.appearance) }
+    static var appearance: AppearanceMode? {
+        get { AppearanceMode(rawValue: defaults.string(forKey: Key.appearance) ?? "") }
+        set { defaults.set(newValue?.rawValue, forKey: Key.appearance) }
     }
 
     static var writingFolderPath: String? {
