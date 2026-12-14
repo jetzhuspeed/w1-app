@@ -90,6 +90,24 @@ enum DebugSupport {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
         case "metrics":
             reportMetrics()
+        case "calendar":
+            AppState.shared.toggleCalendar()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "mark":
+            AppState.shared.toggleMark()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
+        case "prev":
+            AppState.shared.previousPage()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "next":
+            AppState.shared.nextPage()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "today":
+            AppState.shared.openToday()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case let command where command.hasPrefix("opendate "):
+            AppState.shared.openPage(date: String(command.dropFirst("opendate ".count)))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
         case "selectmid":
             if let textView = findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView) {
                 let mid = (textView.string as NSString).length / 2
@@ -264,6 +282,10 @@ enum DebugSupport {
         topFade: \(AppState.shared.topFadeVisible)
         scrollY: \(AppState.shared.session.scrollY)
         appearance: \(AppState.shared.appearance.rawValue)
+        pageDate: \(AppState.shared.currentPageDate)
+        marked: \(AppState.shared.markedCurrent)
+        calendar: \(AppState.shared.calendarVisible)
+        markedDates: \(AppState.shared.markedPages.map(\.date).joined(separator: ","))
         effective: \(NSApp.effectiveAppearance.name.rawValue)
         editorBackground: \(findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView)?.backgroundColor.description ?? "nil")
         trafficAlpha: \(NSApp.keyWindow?.standardWindowButton(.closeButton)?.alphaValue ?? -1)

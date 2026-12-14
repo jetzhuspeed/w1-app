@@ -6,6 +6,7 @@ struct RootView: View {
 
     var body: some View {
         let colors = EditorColors.resolve(for: colorScheme)
+        ZStack(alignment: .topTrailing) {
         ZStack(alignment: .top) {
             HStack(spacing: 0) {
                 if appState.libraryVisible {
@@ -30,13 +31,21 @@ struct RootView: View {
                 .transition(.opacity)
             }
         }
+
+            if appState.calendarVisible {
+                CalendarView()
+                    .padding(16)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
         .frame(minWidth: 480, minHeight: 360)
         .background(Color(nsColor: colors.background))
         .preferredColorScheme(appState.appearance.colorScheme)
         .animation(.easeOut(duration: 0.2), value: appState.topFadeVisible)
+        .animation(.easeOut(duration: 0.18), value: appState.calendarVisible)
         .background {
-            if appState.libraryVisible {
-                Button("") { appState.closeLibrary() }
+            if appState.libraryVisible || appState.calendarVisible {
+                Button("") { appState.closeOverlays() }
                     .keyboardShortcut(.cancelAction)
                     .opacity(0)
                     .allowsHitTesting(false)
