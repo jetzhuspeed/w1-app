@@ -88,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             queue: .main
         ) { _ in
             MainActor.assumeIsolated {
-                AppState.shared.leaveCurrentPage()
+                AppState.shared.forceSave()
             }
         }
         center.addObserver(
@@ -97,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             queue: .main
         ) { _ in
             MainActor.assumeIsolated {
-                AppState.shared.leaveCurrentPage()
+                AppState.shared.forceSave()
             }
         }
     }

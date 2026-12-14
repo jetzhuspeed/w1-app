@@ -130,6 +130,8 @@ enum DebugSupport {
         case "yourwriting":
             AppState.shared.openYourWriting()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "hide":
+            NSApp.hide(nil)
         case "winlist":
             var report = ""
             for w in NSApp.windows {
