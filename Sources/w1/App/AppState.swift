@@ -70,7 +70,14 @@ final class AppState: ObservableObject {
         autosave.onSaveFailure = { [weak self] message in self?.saveErrorMessage = message }
         startWatcher()
         watchCurrentFile()
+        objectWillChange.sink { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                AppDelegate.installMenuCleanup()
+            }
+        }.store(in: &cancellables)
     }
+
+    private var cancellables: Set<AnyCancellable> = []
 
     // MARK: - Index
 
@@ -262,6 +269,13 @@ final class AppState: ObservableObject {
     }
 
     // MARK: - Overlays & search
+
+    /// Opens the sidebar on the full history list (never a toggle).
+    func openYourWriting() {
+        searchQuery = ""
+        searchRequested = false
+        sidebarVisible = true
+    }
 
     func toggleSidebar() {
         sidebarVisible.toggle()

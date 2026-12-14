@@ -12,16 +12,42 @@ struct W1App: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 760, height: 640)
         .commands {
+            CommandGroup(replacing: .appInfo) { }
+            CommandGroup(replacing: .appSettings) {
+                Button("About w.1") {
+                    NSApp.orderFrontStandardAboutPanel(nil)
+                }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Writing") {
                     AppState.shared.newDraft()
                 }
                 .keyboardShortcut("n", modifiers: .command)
+
+                Button("Your Writing") {
+                    AppState.shared.openYourWriting()
+                }
+                .keyboardShortcut("o", modifiers: .command)
+
+                Button {
+                    AppState.shared.beginGlobalSearch()
+                } label: {
+                    Label("Search All Pages…", systemImage: "doc.text.magnifyingglass")
+                }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
             }
-            CommandGroup(replacing: .toolbar) { }
-            CommandGroup(replacing: .sidebar) { }
-            CommandGroup(after: .sidebar) {
-                ViewMenuCommands()
+            CommandGroup(replacing: .saveItem) {
+                Button("Save") {
+                    AppState.shared.forceSave()
+                }
+                .keyboardShortcut("s", modifiers: .command)
+
+                Divider()
+
+                Button("Close Window") {
+                    NSApp.keyWindow?.performClose(nil)
+                }
+                .keyboardShortcut("w", modifiers: .command)
             }
             CommandGroup(replacing: .undoRedo) {
                 Button("Undo") {
@@ -33,22 +59,18 @@ struct W1App: App {
                 }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
             }
-            CommandGroup(replacing: .saveItem) {
-                Button("Save") {
-                    AppState.shared.forceSave()
+            CommandGroup(replacing: .textEditing) {
+                Button {
+                    AppState.shared.showFindBar()
+                } label: {
+                    Label("Find…", systemImage: "magnifyingglass")
                 }
-                .keyboardShortcut("s", modifiers: .command)
+                .keyboardShortcut("f", modifiers: .command)
             }
-            CommandMenu("Appearance") {
-                Picker("Appearance", selection: Binding(
-                    get: { AppState.shared.appearance },
-                    set: { AppState.shared.setAppearance($0) }
-                )) {
-                    ForEach(AppearanceMode.allCases) { mode in
-                        Text(mode.label).tag(mode)
-                    }
-                }
-                .pickerStyle(.inline)
+            CommandGroup(replacing: .sidebar) {
+                SidebarMenuCommand()
+                Divider()
+                FullScreenMenuCommand()
             }
         }
 

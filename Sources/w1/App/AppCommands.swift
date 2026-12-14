@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct ViewMenuCommands: View {
+struct SidebarMenuCommand: View {
     @ObservedObject var state = AppState.shared
 
     var body: some View {
@@ -8,26 +8,16 @@ struct ViewMenuCommands: View {
             state.toggleSidebar()
         }
         .keyboardShortcut("s", modifiers: [.control, .command])
+    }
+}
 
-        Button("Your Writing") {
-            state.toggleSidebar()
+struct FullScreenMenuCommand: View {
+    @ObservedObject var state = AppState.shared
+
+    var body: some View {
+        Button(state.isFullscreen ? "Exit Full Screen" : "Enter Full Screen") {
+            (NSApp.keyWindow ?? NSApp.windows.first)?.toggleFullScreen(nil)
         }
-        .keyboardShortcut("o", modifiers: .command)
-
-        Divider()
-
-        Button {
-            state.showFindBar()
-        } label: {
-            Label("Find…", systemImage: "magnifyingglass")
-        }
-        .keyboardShortcut("f", modifiers: .command)
-
-        Button {
-            state.beginGlobalSearch()
-        } label: {
-            Label("Search All Pages…", systemImage: "doc.text.magnifyingglass")
-        }
-        .keyboardShortcut("f", modifiers: [.command, .shift])
+        .keyboardShortcut("f", modifiers: [.control, .command])
     }
 }

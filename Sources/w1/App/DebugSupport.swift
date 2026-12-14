@@ -119,11 +119,26 @@ enum DebugSupport {
         case "activate":
             AppState.shared.reactivate()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
+        case "save":
+            AppState.shared.forceSave()
+        case "close":
+            NSApp.keyWindow?.performClose(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "reopen":
+            _ = NSApp.delegate?.applicationShouldHandleReopen?(NSApp, hasVisibleWindows: false)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { dumpWindow() }
+        case "yourwriting":
+            AppState.shared.openYourWriting()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
         case "menudump":
             var report = ""
-            if let viewMenu = NSApp.mainMenu?.items.first(where: { $0.title == "View" })?.submenu {
-                for item in viewMenu.items {
-                    report += "\(item.title) | indent=\(item.indentationLevel) | image=\(item.image != nil) | state=\(item.state.rawValue) | alt=\(item.isAlternate)\n"
+            for menu in NSApp.mainMenu?.items ?? [] {
+                AppDelegate.installMenuCleanup()
+                menu.submenu?.delegate?.menuNeedsUpdate?(menu.submenu!)
+                report += "== \(menu.title) ==\n"
+                for item in menu.submenu?.items ?? [] {
+                    let key = item.keyEquivalent.isEmpty ? "" : " [\(item.keyEquivalentModifierMask.rawValue):\(item.keyEquivalent)]"
+                    report += "  \(item.isSeparatorItem ? "---" : item.title)\(key)\n"
                 }
             }
             try? report.write(toFile: "/tmp/w1-menu.txt", atomically: true, encoding: .utf8)

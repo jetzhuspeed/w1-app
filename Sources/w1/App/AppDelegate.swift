@@ -1,9 +1,40 @@
 import AppKit
 
+final class MenuCleanupDelegate: NSObject, NSMenuDelegate {
+    weak var original: NSMenuDelegate?
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        if let original, original.responds(to: aSelector) { return original }
+        return nil
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        super.responds(to: aSelector) || (original?.responds(to: aSelector) ?? false)
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        original?.menuNeedsUpdate?(menu)
+        if let first = menu.items.first, first.isSeparatorItem {
+            menu.removeItem(first)
+        }
+        if let about = menu.items.firstIndex(where: { $0.title == "About w.1" }),
+           about + 2 < menu.items.count,
+           menu.items[about + 1].isSeparatorItem,
+           menu.items[about + 2].title.hasPrefix("Settings") {
+            menu.removeItem(at: about + 1)
+        }
+        for item in menu.items where item.title == "Toggle Sidebar" {
+            menu.removeItem(item)
+        }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private static let menuCleanup = MenuCleanupDelegate()
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        Self.installMenuCleanup()
 
         #if DEBUG
         DebugSupport.install()
@@ -17,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { _ in
             MainActor.assumeIsolated {
                 AppState.shared.reactivate()
+                Self.installMenuCleanup()
             }
         }
         center.addObserver(
@@ -45,7 +77,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    static func installMenuCleanup() {
+        for title in [nil, "Help"] as [String?] {
+            let submenu = title == nil
+                ? NSApp.mainMenu?.items.first?.submenu
+                : NSApp.mainMenu?.items.first(where: { $0.title == title })?.submenu
+            guard let submenu else { continue }
+            if submenu.delegate !== Self.menuCleanup {
+                Self.menuCleanup.original = submenu.delegate
+                submenu.delegate = Self.menuCleanup
+            }
+        }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         true
     }
 }
