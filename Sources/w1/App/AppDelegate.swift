@@ -11,12 +11,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let center = NotificationCenter.default
         center.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                AppState.shared.reactivate()
+            }
+        }
+        center.addObserver(
             forName: NSApplication.didResignActiveNotification,
             object: nil,
             queue: .main
         ) { _ in
             MainActor.assumeIsolated {
-                AppState.shared.forceSaveAndPersist()
+                AppState.shared.leaveCurrentPage()
             }
         }
         center.addObserver(
@@ -25,14 +34,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             queue: .main
         ) { _ in
             MainActor.assumeIsolated {
-                AppState.shared.forceSaveAndPersist()
+                AppState.shared.leaveCurrentPage()
             }
         }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
-            AppState.shared.forceSaveAndPersist()
+            AppState.shared.leaveCurrentPage()
         }
     }
 

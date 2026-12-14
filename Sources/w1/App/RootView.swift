@@ -8,16 +8,16 @@ struct RootView: View {
         let colors = EditorColors.resolve(for: colorScheme)
         ZStack(alignment: .top) {
             HStack(spacing: 0) {
-                if appState.libraryVisible {
-                    LibraryView(library: appState.library)
-                        .frame(width: 250)
+                if appState.sidebarVisible {
+                    SidebarView()
+                        .frame(width: 260)
                         .transition(.move(edge: .leading).combined(with: .opacity))
                     Divider()
                 }
                 WritingView()
                     .id("writing")
             }
-            .animation(.easeOut(duration: 0.18), value: appState.libraryVisible)
+            .animation(.easeOut(duration: 0.18), value: appState.sidebarVisible)
 
             if appState.topFadeVisible {
                 LinearGradient(
@@ -35,11 +35,17 @@ struct RootView: View {
         .preferredColorScheme(appState.appearance.colorScheme)
         .animation(.easeOut(duration: 0.2), value: appState.topFadeVisible)
         .background {
-            if appState.libraryVisible {
-                Button("") { appState.closeLibrary() }
-                    .keyboardShortcut(.cancelAction)
-                    .opacity(0)
-                    .allowsHitTesting(false)
+            if appState.sidebarVisible {
+                Button("") {
+                    if !appState.searchQuery.isEmpty || appState.searchRequested {
+                        appState.clearSearch()
+                    } else {
+                        appState.closeSidebar()
+                    }
+                }
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .allowsHitTesting(false)
             }
         }
         .alert(

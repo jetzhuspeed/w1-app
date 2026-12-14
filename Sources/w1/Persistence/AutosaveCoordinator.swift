@@ -8,8 +8,8 @@ final class AutosaveCoordinator {
     var onSaved: ((URL) -> Void)?
     var onSaveFailure: ((String) -> Void)?
 
-    let debounceInterval: TimeInterval = 0.5
-    let maxDirtyInterval: TimeInterval = 5.0
+    let debounceInterval: TimeInterval = 1.0
+    let maxDirtyInterval: TimeInterval = 1.0
 
     private var debounceWorkItem: DispatchWorkItem?
     private var safetyWorkItem: DispatchWorkItem?
@@ -36,36 +36,47 @@ final class AutosaveCoordinator {
         }
     }
 
-    func saveNow() {
+    @discardableResult
+    func saveNow() -> Bool {
         debounceWorkItem?.cancel()
         debounceWorkItem = nil
         safetyWorkItem?.cancel()
         safetyWorkItem = nil
 
-        guard session.isDirty else { return }
+        guard session.isDirty else { return true }
 
         let store = storeProvider()
-        var url = session.document.fileURL
+        if session.isDraft {
+            guard !session.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return true
+            }
+            let url = PageLibrary.nextPageURL(in: store.folderURL, date: session.draftDate)
+            do {
+                try store.write(session.text, to: url)
+                session.markSaved(as: savedDocument(at: url, store: store))
+                onSaved?(url)
+                return true
+            } catch {
+                onSaveFailure?(error.localizedDescription)
+                return false
+            }
+        }
+
+        let url = session.document.fileURL
         do {
             try store.write(session.text, to: url)
-            if session.isAutoNamed {
-                let title = DocumentTitleResolver.title(from: session.text)
-                if title != DocumentTitleResolver.untitled {
-                    let renamed = try store.rename(url, toTitle: title)
-                    if renamed != url {
-                        url = renamed
-                        session.isAutoNamed = false
-                    }
-                }
-            }
-            session.markSaved(as: WritingDocument(
-                fileURL: url,
-                content: session.text,
-                lastModified: Date()
-            ))
+            session.markSaved(as: savedDocument(at: url, store: store))
             onSaved?(url)
+            return true
         } catch {
             onSaveFailure?(error.localizedDescription)
+            return false
         }
+    }
+
+    private func savedDocument(at url: URL, store: DocumentStore) -> WritingDocument {
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
+            .contentModificationDate ?? Date()
+        return WritingDocument(fileURL: url, content: session.text, lastModified: modified)
     }
 }

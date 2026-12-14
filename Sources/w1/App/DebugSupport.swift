@@ -45,10 +45,10 @@ enum DebugSupport {
             (NSApp.keyWindow?.firstResponder as? NSTextView)?.deleteBackward(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
         case "library":
-            AppState.shared.toggleLibrary()
+            AppState.shared.toggleSidebar()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
         case "new":
-            AppState.shared.newDocument()
+            AppState.shared.newDraft()
         case "fullscreen":
             NSApp.keyWindow?.toggleFullScreen(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { dumpWindow() }
@@ -109,6 +109,44 @@ enum DebugSupport {
                 if let textView = findTextView(in: window.contentView) {
                     window.makeFirstResponder(textView)
                 }
+            }
+        case let command where command.hasPrefix("search "):
+            AppState.shared.beginGlobalSearch()
+            AppState.shared.searchQuery = String(command.dropFirst("search ".count))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "clearsearch":
+            AppState.shared.clearSearch()
+        case "activate":
+            AppState.shared.reactivate()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
+        case "undo":
+            AppState.shared.undoLast()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "trash":
+            if let page = AppState.shared.pages.first(where: { $0.url == AppState.shared.session.document.fileURL }) {
+                AppState.shared.deletePage(page)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { dumpWindow() }
+        case let command where command.hasPrefix("openpage "):
+            let name = String(command.dropFirst("openpage ".count))
+            if let page = AppState.shared.pages.first(where: { $0.url.lastPathComponent == name }) {
+                AppState.shared.openPage(page)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
+        case "selectstart":
+            editorTextView()?.setSelectedRange(NSRange(location: 0, length: 0))
+        case "clear":
+            if let textView = editorTextView() {
+                textView.selectAll(nil)
+                textView.deleteBackward(nil)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
+        case "find":
+            AppState.shared.showFindBar()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case let command where command.hasPrefix("daystart "):
+            if let hour = Int(command.dropFirst("daystart ".count)) {
+                AppState.shared.setDayStartHour(hour)
             }
         default:
             break
@@ -257,7 +295,14 @@ enum DebugSupport {
     private static func dumpWindow() {
         let state = """
         document: \(AppState.shared.session.document.fileURL.path)
-        libraryVisible: \(AppState.shared.libraryVisible)
+        sidebar: \(AppState.shared.sidebarVisible)
+        draft: \(AppState.shared.session.isDraft)
+        draftDate: \(AppState.shared.session.draftDate)
+        today: \(AppState.shared.todayLogical)
+        hour: \(AppState.shared.dayStartHour)
+        trashUndo: \(AppState.shared.trashUndoCount)
+        pages: \(AppState.shared.pages.count)
+        query: \(AppState.shared.searchQuery)
         cursor: \(AppState.shared.session.cursorLocation)
         textLength: \(AppState.shared.session.text.count)
         fullscreen: \(AppState.shared.isFullscreen)

@@ -7,16 +7,35 @@ final class AppState: ObservableObject {
     static let shared = AppState()
 
     @Published var appearance: AppearanceMode
-    @Published var libraryVisible = false
+    @Published var sidebarVisible = false
+    @Published var searchQuery = ""
+    @Published var searchRequested = false
     @Published var saveErrorMessage: String?
     @Published var isFullscreen = false
     @Published var topFadeVisible = false
+    @Published var pages: [PageInfo] = []
+    @Published var dayStartHour: Int
 
     let configuration = EditorConfiguration()
+    let textUndoManager = UndoManager()
+    private var trashUndoStack: [(original: URL, trash: URL, content: String)] = []
+    private var trashRedoStack: [(original: URL, trash: URL, content: String)] = []
     let session: DocumentSession
     let autosave: AutosaveCoordinator
-    let library = LibraryViewModel()
     private(set) var store: DocumentStore
+    private var watcher: FileWatcher?
+    private var fileWatcher: FileWatcher?
+    private var refreshWorkItem: DispatchWorkItem?
+    private var lastKeystroke: Date?
+    private var lastActiveLogicalDate: String
+
+    var todayLogical: String {
+        LogicalDay.logicalDate(from: Date(), startHour: dayStartHour)
+    }
+
+    var todayPages: [PageInfo] {
+        pages.filter { $0.date == todayLogical }
+    }
 
     private init() {
         let store = DocumentStore(folderURL: WritingFolderStore.resolve())
@@ -24,83 +43,251 @@ final class AppState: ObservableObject {
         let resolvedAppearance = AppStateStore.appearance ?? Self.systemAppearance()
         self.appearance = resolvedAppearance
         AppStateStore.appearance = resolvedAppearance
+        let hour = AppStateStore.dayStartHour
+        self.dayStartHour = hour
+        self.lastActiveLogicalDate = LogicalDay.logicalDate(from: Date(), startHour: hour)
 
-        var document: WritingDocument?
-        var restoreCursor: Int?
-        var restoreScroll: CGFloat?
-        if let path = AppStateStore.lastDocumentPath,
-           FileManager.default.fileExists(atPath: path),
-           let loaded = try? store.read(at: URL(fileURLWithPath: path)) {
-            document = loaded
-            if Calendar.current.isDateInToday(loaded.lastModified) {
-                restoreCursor = (loaded.content as NSString).length
-            } else {
-                restoreCursor = AppStateStore.cursorLocation
-                restoreScroll = CGFloat(AppStateStore.scrollY)
-            }
-        }
-        if document == nil {
-            document = try? store.createDocument()
-        }
-        let resolved = document ?? WritingDocument(
-            fileURL: store.folderURL.appendingPathComponent("Untitled.md"),
-            content: "",
-            lastModified: Date()
-        )
-        self.session = DocumentSession(document: resolved)
-        if restoreCursor != nil || restoreScroll != nil {
-            session.load(resolved, restoreCursor: restoreCursor, restoreScroll: restoreScroll)
+        let pages = PageLibrary.scan(folderURL: store.folderURL, startHour: hour)
+        self.pages = pages
+        let today = LogicalDay.logicalDate(from: Date(), startHour: hour)
+        if let latest = pages.filter({ $0.date == today }).max(by: { $0.modified < $1.modified }),
+           let document = try? store.read(at: latest.url) {
+            self.session = DocumentSession(document: document)
+            session.load(document, restoreCursor: (document.content as NSString).length)
+        } else {
+            let url = PageLibrary.nextPageURL(in: store.folderURL, date: today)
+            let draft = WritingDocument(fileURL: url, content: "", lastModified: Date())
+            self.session = DocumentSession(document: draft)
+            session.loadDraft(draft, date: today)
         }
 
         self.autosave = AutosaveCoordinator(session: session, storeProvider: { store })
         autosave.storeProvider = { [weak self] in self?.store ?? store }
-        autosave.onSaved = { [weak self] _ in self?.persistState() }
+        autosave.onSaved = { [weak self] _ in
+            self?.refreshPages()
+            self?.watchCurrentFile()
+        }
         autosave.onSaveFailure = { [weak self] message in self?.saveErrorMessage = message }
-        persistState()
+        startWatcher()
+        watchCurrentFile()
     }
 
-    // MARK: - Documents
+    // MARK: - Index
 
-    func newDocument() {
-        autosave.saveNow()
-        do {
-            let document = try store.createDocument()
-            session.load(document)
-            persistState()
-            if libraryVisible { library.refresh(store: store) }
-        } catch {
-            saveErrorMessage = error.localizedDescription
+    func refreshPages() {
+        pages = PageLibrary.scan(folderURL: store.folderURL, startHour: dayStartHour)
+    }
+
+    private func watchCurrentFile() {
+        fileWatcher = FileWatcher(url: session.document.fileURL) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.scheduleRefresh()
+            }
         }
     }
 
-    func openDocument(at url: URL) {
-        guard url != session.document.fileURL else {
-            closeLibrary()
+    private func startWatcher() {
+        watcher = FileWatcher(url: store.folderURL) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.scheduleRefresh()
+            }
+        }
+    }
+
+    private func scheduleRefresh() {
+        refreshWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.refreshPages()
+            self?.checkExternalModification()
+        }
+        refreshWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+    }
+
+    private func checkExternalModification() {
+        guard !session.isDraft else { return }
+        let url = session.document.fileURL
+        guard let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
+            .contentModificationDate
+        else {
+            // Current page vanished externally (Finder delete / sync).
+            openToday()
             return
         }
-        autosave.saveNow()
-        do {
-            let document = try store.read(at: url)
-            session.load(document)
-            persistState()
-            closeLibrary()
-        } catch {
-            saveErrorMessage = error.localizedDescription
+        guard modified != session.document.lastModified else { return }
+        if session.isDirty {
+            // Local wins; preserve the external version as a conflict copy.
+            let external = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            autosave.saveNow()
+            let pageDate = LogicalDay.filenameParts(url.lastPathComponent)?.date ?? todayLogical
+            let base = "\(pageDate)(conflict)"
+            var conflictURL = store.folderURL.appendingPathComponent(base).appendingPathExtension("md")
+            var index = 2
+            while FileManager.default.fileExists(atPath: conflictURL.path) {
+                conflictURL = store.folderURL
+                    .appendingPathComponent("\(base)-\(index)")
+                    .appendingPathExtension("md")
+                index += 1
+            }
+            try? external.data(using: .utf8)?.write(to: conflictURL, options: .atomic)
+            refreshPages()
+        } else {
+            let cursor = session.cursorLocation
+            let scroll = session.scrollY
+            if let document = try? store.read(at: url) {
+                session.load(
+                    document,
+                    restoreCursor: min(cursor, (document.content as NSString).length),
+                    restoreScroll: scroll
+                )
+            }
         }
     }
 
-    // MARK: - Library
+    // MARK: - Pages
 
-    func toggleLibrary() {
-        libraryVisible.toggle()
-        if libraryVisible { library.refresh(store: store) }
+    func openPage(_ page: PageInfo) {
+        leaveCurrentPage()
+        guard let document = try? store.read(at: page.url) else { return }
+        session.load(document, restoreCursor: (document.content as NSString).length)
+        refreshPages()
+        watchCurrentFile()
     }
 
-    func closeLibrary() {
-        libraryVisible = false
+    func newDraft() {
+        leaveCurrentPage()
+        let url = PageLibrary.nextPageURL(in: store.folderURL, date: todayLogical)
+        let draft = WritingDocument(fileURL: url, content: "", lastModified: Date())
+        session.loadDraft(draft, date: todayLogical)
+        refreshPages()
+        watchCurrentFile()
     }
 
-    // MARK: - Appearance
+    func openToday() {
+        if let latest = todayPages.max(by: { $0.modified < $1.modified }) {
+            openPage(latest)
+        } else {
+            newDraft()
+        }
+    }
+
+    /// Called before any page switch / quit: save, or clean up empty pages.
+    func leaveCurrentPage() {
+        if session.isDraft { return }
+        if session.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let url = session.document.fileURL
+            NSWorkspace.shared.recycle([url]) { [weak self] _, _ in
+                MainActor.assumeIsolated {
+                    self?.refreshPages()
+                }
+            }
+        } else {
+            autosave.saveNow()
+        }
+    }
+
+    func deletePage(_ page: PageInfo) {
+        let isCurrent = page.url == session.document.fileURL && !session.isDraft
+        NSWorkspace.shared.recycle([page.url]) { [weak self] trashed, error in
+            MainActor.assumeIsolated {
+                guard let self, error == nil, let trashURL = trashed[page.url] ?? trashed.values.first else { return }
+                self.trashUndoStack.append((original: page.url, trash: trashURL, content: page.content))
+                self.trashRedoStack.removeAll()
+                if isCurrent { self.openToday() }
+                self.refreshPages()
+            }
+        }
+    }
+
+    var trashUndoCount: Int { trashUndoStack.count }
+
+    var currentTextView: NSTextView? {
+        let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible })
+        return (window?.firstResponder as? NSTextView) ?? Self.findTextView(in: window?.contentView)
+    }
+
+    func undoLast() {
+        if let op = trashUndoStack.popLast() {
+            restoreTrashed(op)
+            trashRedoStack.append(op)
+        } else {
+            textUndoManager.undo()
+        }
+    }
+
+    func redoLast() {
+        if let op = trashRedoStack.popLast() {
+            NSWorkspace.shared.recycle([op.original]) { [weak self] trashed, _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let url = trashed[op.original] ?? trashed.values.first ?? op.trash
+                    self.trashUndoStack.append((original: op.original, trash: url, content: op.content))
+                    self.refreshPages()
+                }
+            }
+        } else {
+            textUndoManager.redo()
+        }
+    }
+
+    private func restoreTrashed(_ op: (original: URL, trash: URL, content: String)) {
+        do {
+            try FileManager.default.moveItem(at: op.trash, to: op.original)
+        } catch {
+            // Trash may be TCC-protected; restore from the pre-delete snapshot.
+            try? op.content.data(using: .utf8)?.write(to: op.original, options: .atomic)
+        }
+        refreshPages()
+    }
+
+    // MARK: - Day rollover
+
+    func noteKeystroke() {
+        lastKeystroke = Date()
+    }
+
+    func reactivate() {
+        let today = todayLogical
+        if today != lastActiveLogicalDate {
+            let typingRecently = lastKeystroke.map { Date().timeIntervalSince($0) < 30 } ?? false
+            if !typingRecently {
+                lastActiveLogicalDate = today
+                openToday()
+                return
+            }
+            // Never yank the page mid-thought; re-check on next activation.
+            return
+        }
+        lastActiveLogicalDate = today
+    }
+
+    // MARK: - Overlays & search
+
+    func toggleSidebar() {
+        sidebarVisible.toggle()
+        if !sidebarVisible {
+            searchQuery = ""
+            searchRequested = false
+        }
+    }
+
+    func closeSidebar() {
+        sidebarVisible = false
+        searchQuery = ""
+        searchRequested = false
+    }
+
+    func beginGlobalSearch() {
+        sidebarVisible = true
+        searchRequested = true
+    }
+
+    func clearSearch() {
+        searchQuery = ""
+        searchRequested = false
+    }
+
+    // MARK: - Appearance & settings
 
     static func systemAppearance() -> AppearanceMode {
         // NSApp.effectiveAppearance is not settled this early in launch.
@@ -112,33 +299,46 @@ final class AppState: ObservableObject {
         AppStateStore.appearance = mode
     }
 
-    // MARK: - Writing Folder
+    func setDayStartHour(_ hour: Int) {
+        dayStartHour = hour
+        AppStateStore.dayStartHour = hour
+        refreshPages()
+    }
 
     func changeWritingFolder(to url: URL) {
-        autosave.saveNow()
+        leaveCurrentPage()
         store = DocumentStore(folderURL: url)
         AppStateStore.writingFolderPath = url.path
+        watcher = nil
+        fileWatcher = nil
+        startWatcher()
+        refreshPages()
+        openToday()
+    }
 
-        let documents = store.listDocuments()
-        if let first = documents.first, let loaded = try? store.read(at: first.fileURL) {
-            session.load(loaded)
-        } else if let created = try? store.createDocument() {
-            session.load(created)
+    // MARK: - Find
+
+    func showFindBar() {
+        guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }) else { return }
+        let textView = (window.firstResponder as? NSTextView) ?? Self.findTextView(in: window.contentView)
+        guard let textView else { return }
+        let item = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
+        item.tag = 1 // NSFindPanelActionShowFindPanel
+        textView.performFindPanelAction(item)
+    }
+
+    private static func findTextView(in view: NSView?) -> NSTextView? {
+        guard let view else { return nil }
+        if let textView = view as? NSTextView { return textView }
+        for sub in view.subviews {
+            if let found = findTextView(in: sub) { return found }
         }
-        persistState()
-        if libraryVisible { library.refresh(store: store) }
+        return nil
     }
 
     // MARK: - Lifecycle
 
-    func forceSaveAndPersist() {
+    func forceSave() {
         autosave.saveNow()
-        persistState()
-    }
-
-    func persistState() {
-        AppStateStore.lastDocumentPath = session.document.fileURL.path
-        AppStateStore.cursorLocation = session.cursorLocation
-        AppStateStore.scrollY = Double(session.scrollY)
     }
 }

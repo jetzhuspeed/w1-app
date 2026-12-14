@@ -14,17 +14,31 @@ struct W1App: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Writing") {
-                    AppState.shared.newDocument()
+                    AppState.shared.newDraft()
                 }
                 .keyboardShortcut("n", modifiers: .command)
-
-                Button("Your Writing") {
-                    AppState.shared.toggleLibrary()
-                }
-                .keyboardShortcut("o", modifiers: .command)
             }
             CommandGroup(replacing: .toolbar) { }
             CommandGroup(replacing: .sidebar) { }
+            CommandGroup(after: .sidebar) {
+                ViewMenuCommands()
+            }
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") {
+                    AppState.shared.undoLast()
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                Button("Redo") {
+                    AppState.shared.redoLast()
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+            }
+            CommandGroup(replacing: .saveItem) {
+                Button("Save") {
+                    AppState.shared.forceSave()
+                }
+                .keyboardShortcut("s", modifiers: .command)
+            }
             CommandMenu("Appearance") {
                 Picker("Appearance", selection: Binding(
                     get: { AppState.shared.appearance },

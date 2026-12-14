@@ -5,8 +5,4 @@ struct WritingDocument: Identifiable, Equatable {
     let fileURL: URL
     let content: String
     let lastModified: Date
-
-    var displayTitle: String {
-        DocumentTitleResolver.title(from: content)
-    }
 }

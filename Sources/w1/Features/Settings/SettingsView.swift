@@ -15,6 +15,15 @@ struct SettingsView: View {
                 }
             }
 
+            Picker("Day starts at", selection: Binding(
+                get: { appState.dayStartHour },
+                set: { appState.setDayStartHour($0) }
+            )) {
+                ForEach(0..<24, id: \.self) { hour in
+                    Text(String(format: "%02d:00", hour)).tag(hour)
+                }
+            }
+
             LabeledContent("Writing Folder") {
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(appState.store.folderURL.path)

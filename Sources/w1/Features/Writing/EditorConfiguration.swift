@@ -84,6 +84,7 @@ struct EditorConfiguration {
         // fixed min/max line heights stretched it to the full line box.
         style.lineSpacing = lineSpacing
         style.paragraphSpacing = 0
+        style.lineBreakStrategy = .pushOut
         return style
     }
 

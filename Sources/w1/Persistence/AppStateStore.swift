@@ -6,9 +6,7 @@ enum AppStateStore {
     private enum Key {
         static let appearance = "appearance"
         static let writingFolderPath = "writingFolderPath"
-        static let lastDocumentPath = "lastDocumentPath"
-        static let cursorLocation = "cursorLocation"
-        static let scrollY = "scrollY"
+        static let dayStartHour = "dayStartHour"
     }
 
     static var appearance: AppearanceMode? {
@@ -21,18 +19,11 @@ enum AppStateStore {
         set { defaults.set(newValue, forKey: Key.writingFolderPath) }
     }
 
-    static var lastDocumentPath: String? {
-        get { defaults.string(forKey: Key.lastDocumentPath) }
-        set { defaults.set(newValue, forKey: Key.lastDocumentPath) }
-    }
-
-    static var cursorLocation: Int {
-        get { defaults.integer(forKey: Key.cursorLocation) }
-        set { defaults.set(newValue, forKey: Key.cursorLocation) }
-    }
-
-    static var scrollY: Double {
-        get { defaults.double(forKey: Key.scrollY) }
-        set { defaults.set(newValue, forKey: Key.scrollY) }
+    static var dayStartHour: Int {
+        get {
+            let value = defaults.object(forKey: Key.dayStartHour) as? Int
+            return value ?? 4
+        }
+        set { defaults.set(newValue, forKey: Key.dayStartHour) }
     }
 }

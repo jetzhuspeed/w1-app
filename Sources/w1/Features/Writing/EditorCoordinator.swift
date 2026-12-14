@@ -40,6 +40,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         textView.textContainer?.lineFragmentPadding = 0
         textView.textContainerInset = NSSize(width: 0, height: appState.configuration.topInset)
         textView.smartInsertDeleteEnabled = false
+        textView.usesFindBar = true
 
         // w.1 must never intervene in the writer's text.
         textView.isContinuousSpellCheckingEnabled = false
@@ -170,6 +171,12 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         }
     }
 
+    func showFindBar() {
+        let item = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
+        item.tag = 1 // NSFindPanelActionShowFindPanel
+        textView.performFindPanelAction(item)
+    }
+
     func focusEditor() {
         guard let window = textView.window,
               window.firstResponder !== textView else { return }
@@ -197,7 +204,11 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             scrollView.reflectScrolledClipView(scrollView.contentView)
         } else if session.restoreCursor != nil {
             DispatchQueue.main.async { [weak self] in
-                self?.typewriterScrollIfNeeded(force: true)
+                guard let self else { return }
+                if let container = self.textView.textContainer {
+                    self.textView.layoutManager?.ensureLayout(for: container)
+                }
+                self.textView.scrollRangeToVisible(self.textView.selectedRange())
             }
         }
         session.consumeRestoreState()
@@ -208,11 +219,16 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     // MARK: - NSTextViewDelegate
 
     func textDidChange(_ notification: Notification) {
+        appState.noteKeystroke()
         appState.session.updateText(textView.string)
         appState.autosave.textDidChange()
         setTrafficLights(hidden: true)
         NSCursor.setHiddenUntilMouseMoves(true)
         typewriterScrollIfNeeded()
+    }
+
+    func undoManager(for textView: NSTextView) -> UndoManager? {
+        appState.textUndoManager
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
