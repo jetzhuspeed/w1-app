@@ -115,25 +115,39 @@ enum DebugSupport {
 
     private static func probeHitTest() {
         guard let textView = NSApp.keyWindow?.firstResponder as? NSTextView,
+              let layoutManager = textView.layoutManager,
+              let container = textView.textContainer,
               let window = textView.window,
               let content = window.contentView,
               let scroll = textView.enclosingScrollView,
               let rects = lineRects(), let blank = rects.blank, let first = rects.first else { return }
-        scroll.contentView.scroll(to: .zero)
+        let maxY = max(0, textView.frame.height + scroll.contentInsets.bottom - scroll.contentView.bounds.height)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: maxY))
         scroll.reflectScrolledClipView(scroll.contentView)
         let inset = textView.textContainerInset
         var report = ""
+        let lastRect = layoutManager.boundingRect(
+            forGlyphRange: NSRange(
+                location: max(0, layoutManager.numberOfGlyphs - 1),
+                length: min(1, layoutManager.numberOfGlyphs)
+            ),
+            in: container
+        )
         let points: [(String, NSPoint)] = [
             ("blankCenter", NSPoint(x: 300, y: blank.midY + inset.height)),
             ("gapAfterFirst", NSPoint(x: 300, y: first.maxY + 8 + inset.height)),
-            ("firstCenter", NSPoint(x: 140, y: first.midY + inset.height))
+            ("firstCenter", NSPoint(x: 140, y: first.midY + inset.height)),
+            ("lastLine", NSPoint(x: 200, y: lastRect.midY + inset.height)),
+            ("belowDocument", NSPoint(x: 300, y: textView.frame.height + 100))
         ]
         for (label, point) in points {
             let inContent = content.convert(point, from: textView)
             let hit = content.hitTest(inContent)
             let hitClass = hit.map { String(describing: type(of: $0)) } ?? "nil"
-            report += "\(label): hit=\(hitClass) isTextView=\(hit === textView)\n"
+            let index = textView.characterIndexForInsertion(at: point)
+            report += "\(label): hit=\(hitClass) isTextView=\(hit === textView) insertion=\(index)\n"
         }
+        report += "textLength=\(textView.string.count) tvHeight=\(textView.frame.height)\n"
         try? report.write(toFile: "/tmp/w1-probe.txt", atomically: true, encoding: .utf8)
         dumpWindow()
     }
