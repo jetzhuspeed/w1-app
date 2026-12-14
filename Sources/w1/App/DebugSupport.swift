@@ -64,6 +64,16 @@ enum DebugSupport {
             probeHitTesting()
         case "hittest":
             probeHitTest()
+        case "extend":
+            verifyExtend()
+        case "focus":
+            if let window = NSApp.windows.first(where: { $0.isVisible }) {
+                window.makeKeyAndOrderFront(nil)
+                NSApp.activate(ignoringOtherApps: true)
+                if let textView = findTextView(in: window.contentView) {
+                    window.makeFirstResponder(textView)
+                }
+            }
         default:
             break
         }
@@ -152,6 +162,31 @@ enum DebugSupport {
         dumpWindow()
     }
 
+    private static func findTextView(in view: NSView?) -> NSTextView? {
+        guard let view else { return nil }
+        if let textView = view as? NSTextView { return textView }
+        for sub in view.subviews {
+            if let found = findTextView(in: sub) { return found }
+        }
+        return nil
+    }
+
+    private static func verifyExtend() {
+        guard let textView = editorTextView() as? CaretTextView,
+              let scroll = textView.enclosingScrollView else { return }
+        let maxY = max(0, textView.frame.height + scroll.contentInsets.bottom - scroll.contentView.bounds.height)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: maxY))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        let point = NSPoint(x: 300, y: textView.frame.height + 100)
+        let before = textView.string.count
+        let extended = textView.extendDocumentForClick(at: point)
+        let index = textView.characterIndexForInsertion(at: point)
+        textView.setSelectedRange(NSRange(location: index, length: 0))
+        let report = "before=\(before) extended=\(extended) after=\(textView.string.count) caret=\(index)\n"
+        try? report.write(toFile: "/tmp/w1-probe.txt", atomically: true, encoding: .utf8)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { dumpWindow() }
+    }
+
     private static func dumpWindow() {
         let state = """
         document: \(AppState.shared.session.document.fileURL.path)
@@ -164,6 +199,11 @@ enum DebugSupport {
         trafficAlpha: \(NSApp.keyWindow?.standardWindowButton(.closeButton)?.alphaValue ?? -1)
         """
         try? state.write(toFile: "/tmp/w1-state.txt", atomically: true, encoding: .utf8)
+        var windows = ""
+        for window in NSApp.windows {
+            windows += "\(type(of: window)) visible=\(window.isVisible) key=\(window.isKeyWindow) main=\(window.isMainWindow) frame=\(window.frame) responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")\n"
+        }
+        try? windows.write(toFile: "/tmp/w1-windows.txt", atomically: true, encoding: .utf8)
         guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
               let view = window.contentView,
               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)
@@ -174,8 +214,16 @@ enum DebugSupport {
         }
     }
 
+    private static func editorTextView() -> NSTextView? {
+        guard let window = NSApp.windows.first(where: { $0.isVisible && findTextView(in: $0.contentView) != nil }) else { return nil }
+        window.makeKeyAndOrderFront(nil)
+        let textView = findTextView(in: window.contentView)
+        window.makeFirstResponder(textView)
+        return textView
+    }
+
     private static func insertSampleText() {
-        guard let textView = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
+        guard let textView = editorTextView() else { return }
         textView.insertText(
             "The Strange Comfort of Distance\nThere is something strange about looking at Earth from very far away.\n\n这是一段中文测试。Mixed 中英文 input should feel natural.",
             replacementRange: textView.selectedRange()
