@@ -138,7 +138,7 @@ enum DebugSupport {
                 report += "== \(menu.title) ==\n"
                 for item in menu.submenu?.items ?? [] {
                     let key = item.keyEquivalent.isEmpty ? "" : " [\(item.keyEquivalentModifierMask.rawValue):\(item.keyEquivalent)]"
-                    report += "  \(item.isSeparatorItem ? "---" : item.title)\(key)\n"
+                    report += "  \(item.isSeparatorItem ? "---" : item.title)\(key) img=\(item.image != nil)\n"
                 }
             }
             try? report.write(toFile: "/tmp/w1-menu.txt", atomically: true, encoding: .utf8)

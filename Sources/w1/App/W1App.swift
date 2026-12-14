@@ -14,18 +14,28 @@ struct W1App: App {
         .commands {
             CommandGroup(replacing: .appInfo) { }
             CommandGroup(replacing: .appSettings) {
-                Button("About w.1") {
+                Button {
                     NSApp.orderFrontStandardAboutPanel(nil)
+                } label: {
+                    Label {
+                        Text("About w.1")
+                    } icon: {
+                        Image(nsImage: NSApp.applicationIconImage)
+                    }
                 }
             }
             CommandGroup(replacing: .newItem) {
-                Button("New Writing") {
+                Button {
                     AppState.shared.newDraft()
+                } label: {
+                    Label("New Writing", systemImage: "square.and.pencil")
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
-                Button("Your Writing") {
+                Button {
                     AppState.shared.openYourWriting()
+                } label: {
+                    Label("Your Writing", systemImage: "list.bullet")
                 }
                 .keyboardShortcut("o", modifiers: .command)
 
