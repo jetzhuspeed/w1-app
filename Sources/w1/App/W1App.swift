@@ -10,7 +10,7 @@ struct W1App: App {
                 .environmentObject(AppState.shared)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1080, height: 760)
+        .defaultSize(width: 760, height: 640)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Writing") {
@@ -25,16 +25,6 @@ struct W1App: App {
             }
             CommandGroup(replacing: .toolbar) { }
             CommandGroup(replacing: .sidebar) { }
-            CommandMenu("Appearance") {
-                Picker("Appearance", selection: Binding(
-                    get: { AppState.shared.appearance },
-                    set: { AppState.shared.setAppearance($0) }
-                )) {
-                    ForEach(AppearanceMode.allCases) { mode in
-                        Text(mode.label).tag(mode)
-                    }
-                }
-            }
         }
 
         Settings {

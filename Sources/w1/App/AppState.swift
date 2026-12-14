@@ -6,9 +6,10 @@ import SwiftUI
 final class AppState: ObservableObject {
     static let shared = AppState()
 
-    @Published var appearance: AppearanceMode
     @Published var libraryVisible = false
     @Published var saveErrorMessage: String?
+    @Published var isFullscreen = false
+    @Published var topFadeSuppressed = false
 
     let configuration = EditorConfiguration()
     let session: DocumentSession
@@ -19,7 +20,6 @@ final class AppState: ObservableObject {
     private init() {
         let store = DocumentStore(folderURL: WritingFolderStore.resolve())
         self.store = store
-        self.appearance = AppStateStore.appearance
 
         var document: WritingDocument?
         var restoreCursor: Int?
@@ -28,8 +28,12 @@ final class AppState: ObservableObject {
            FileManager.default.fileExists(atPath: path),
            let loaded = try? store.read(at: URL(fileURLWithPath: path)) {
             document = loaded
-            restoreCursor = AppStateStore.cursorLocation
-            restoreScroll = CGFloat(AppStateStore.scrollY)
+            if Calendar.current.isDateInToday(loaded.lastModified) {
+                restoreCursor = (loaded.content as NSString).length
+            } else {
+                restoreCursor = AppStateStore.cursorLocation
+                restoreScroll = CGFloat(AppStateStore.scrollY)
+            }
         }
         if document == nil {
             document = try? store.createDocument()
@@ -92,13 +96,6 @@ final class AppState: ObservableObject {
         libraryVisible = false
     }
 
-    // MARK: - Appearance
-
-    func setAppearance(_ mode: AppearanceMode) {
-        appearance = mode
-        AppStateStore.appearance = mode
-    }
-
     // MARK: - Writing Folder
 
     func changeWritingFolder(to url: URL) {
@@ -127,6 +124,5 @@ final class AppState: ObservableObject {
         AppStateStore.lastDocumentPath = session.document.fileURL.path
         AppStateStore.cursorLocation = session.cursorLocation
         AppStateStore.scrollY = Double(session.scrollY)
-        AppStateStore.appearance = appearance
     }
 }

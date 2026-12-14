@@ -3,19 +3,24 @@ import AppKit
 @MainActor
 final class EditorCoordinator: NSObject, NSTextViewDelegate {
     private let appState: AppState
-    private(set) var textView: NSTextView!
+    private(set) var textView: CaretTextView!
     private(set) var scrollView: NSScrollView!
     private var loadedLoadID: UUID?
     private var appliedColors: EditorColorsKey?
     private var scrollObserver: NSObjectProtocol?
     private var windowObserver: NSObjectProtocol?
+    private var frameObserver: NSObjectProtocol?
+    private var fullscreenObservers: [NSObjectProtocol] = []
+    private var mouseMonitor: Any?
+    private var lastBoundsY: CGFloat = 0
+    private var fadeRestoreWorkItem: DispatchWorkItem?
 
     init(appState: AppState) {
         self.appState = appState
     }
 
     func makeScrollView() -> NSScrollView {
-        let textView = NSTextView()
+        let textView = CaretTextView()
         textView.isRichText = false
         textView.allowsUndo = true
         textView.isEditable = true
@@ -34,6 +39,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             width: 0,
             height: CGFloat.greatestFiniteMagnitude
         )
+        textView.textContainer?.lineFragmentPadding = 0
         textView.textContainerInset = NSSize(width: 0, height: appState.configuration.topInset)
         textView.smartInsertDeleteEnabled = false
 
@@ -58,19 +64,28 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         scrollView.scrollerStyle = .overlay
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = true
+        scrollView.postsFrameChangedNotifications = true
 
         self.textView = textView
         self.scrollView = scrollView
 
-        scrollView.contentView.postsBoundsChangedNotifications = true
         scrollObserver = NotificationCenter.default.addObserver(
             forName: NSView.boundsDidChangeNotification,
             object: scrollView.contentView,
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self else { return }
-                self.appState.session.scrollY = self.scrollView.contentView.bounds.origin.y
+                self?.boundsChanged()
+            }
+        }
+
+        frameObserver = NotificationCenter.default.addObserver(
+            forName: NSView.frameDidChangeNotification,
+            object: scrollView,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.updateBottomInset()
             }
         }
 
@@ -88,10 +103,35 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             }
         }
 
+        for name in [NSWindow.didEnterFullScreenNotification, NSWindow.didExitFullScreenNotification] {
+            fullscreenObservers.append(NotificationCenter.default.addObserver(
+                forName: name,
+                object: nil,
+                queue: .main
+            ) { [weak self] note in
+                MainActor.assumeIsolated {
+                    guard let self,
+                          let window = note.object as? NSWindow,
+                          window === self.scrollView.window else { return }
+                    self.appState.isFullscreen = window.styleMask.contains(.fullScreen)
+                    self.updateBottomInset()
+                    self.typewriterScrollIfNeeded()
+                }
+            })
+        }
+
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
+            MainActor.assumeIsolated {
+                self?.setTrafficLights(hidden: false)
+            }
+            return event
+        }
+
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.scrollView.window else { return }
             window.setFrameAutosaveName("W1MainWindow")
             window.makeFirstResponder(self.textView)
+            self.updateBottomInset()
             self.syncDocumentIfNeeded()
         }
 
@@ -104,7 +144,8 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         appliedColors = key
 
         textView.backgroundColor = colors.background
-        textView.insertionPointColor = colors.insertionPoint
+        textView.caretColor = colors.insertionPoint
+        textView.caretWidth = configuration.cursorWidth
         textView.selectedTextAttributes = [.backgroundColor: colors.selection]
         scrollView.backgroundColor = colors.background
 
@@ -142,6 +183,10 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         if let scrollY = session.restoreScroll, scrollY > 0 {
             scrollView.contentView.scroll(to: NSPoint(x: 0, y: scrollY))
             scrollView.reflectScrolledClipView(scrollView.contentView)
+        } else if session.restoreCursor != nil {
+            DispatchQueue.main.async { [weak self] in
+                self?.typewriterScrollIfNeeded(force: true)
+            }
         }
         session.consumeRestoreState()
 
@@ -153,10 +198,75 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     func textDidChange(_ notification: Notification) {
         appState.session.updateText(textView.string)
         appState.autosave.textDidChange()
+        setTrafficLights(hidden: true)
+        NSCursor.setHiddenUntilMouseMoves(true)
+        typewriterScrollIfNeeded()
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
         appState.session.cursorLocation = textView.selectedRange().location
+        typewriterScrollIfNeeded()
+    }
+
+    // MARK: - Window chrome
+
+    private func setTrafficLights(hidden: Bool) {
+        guard let window = textView.window,
+              !window.styleMask.contains(.fullScreen) else { return }
+        let buttons: [NSButton?] = [
+            window.standardWindowButton(.closeButton),
+            window.standardWindowButton(.miniaturizeButton),
+            window.standardWindowButton(.zoomButton)
+        ]
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.25
+            for button in buttons.compactMap({ $0 }) {
+                button.animator().alphaValue = hidden ? 0 : 1
+            }
+        }
+    }
+
+    private func updateBottomInset() {
+        scrollView.contentInsets.bottom = scrollView.bounds.height * 0.5
+        typewriterScrollIfNeeded()
+    }
+
+    // MARK: - Scrolling
+
+    private func boundsChanged() {
+        let y = scrollView.contentView.bounds.origin.y
+        appState.session.scrollY = y
+        if y < lastBoundsY - 0.5 {
+            appState.topFadeSuppressed = true
+            fadeRestoreWorkItem?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                self?.appState.topFadeSuppressed = false
+            }
+            fadeRestoreWorkItem = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
+        }
+        lastBoundsY = y
+    }
+
+    private func typewriterScrollIfNeeded(force: Bool = false) {
+        guard force || appState.isFullscreen else { return }
+        let clipHeight = scrollView.contentView.bounds.height
+        guard clipHeight > 0 else { return }
+        if let container = textView.textContainer {
+            textView.layoutManager?.ensureLayout(for: container)
+        }
+        let range = textView.selectedRange()
+        guard let layoutManager = textView.layoutManager,
+              let container = textView.textContainer else { return }
+        let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        let caretRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: container)
+        let target = caretRect.minY - clipHeight * appState.configuration.fullscreenCaretFraction
+        let maxY = max(0, textView.frame.height + scrollView.contentInsets.bottom - clipHeight)
+        let clamped = min(max(0, target), maxY)
+        if abs(scrollView.contentView.bounds.origin.y - clamped) > 1 {
+            scrollView.contentView.scroll(to: NSPoint(x: 0, y: clamped))
+            scrollView.reflectScrolledClipView(scrollView.contentView)
+        }
     }
 }
 

@@ -6,15 +6,6 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Picker("Appearance", selection: Binding(
-                get: { appState.appearance },
-                set: { appState.setAppearance($0) }
-            )) {
-                ForEach(AppearanceMode.allCases) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            }
-
             LabeledContent("Writing Folder") {
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(appState.store.folderURL.path)

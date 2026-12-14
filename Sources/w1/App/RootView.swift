@@ -6,20 +6,33 @@ struct RootView: View {
 
     var body: some View {
         let colors = EditorColors.resolve(for: colorScheme)
-        HStack(spacing: 0) {
-            if appState.libraryVisible {
-                LibraryView(library: appState.library)
-                    .frame(width: 250)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
-                Divider()
+        ZStack(alignment: .top) {
+            HStack(spacing: 0) {
+                if appState.libraryVisible {
+                    LibraryView(library: appState.library)
+                        .frame(width: 250)
+                        .transition(.move(edge: .leading).combined(with: .opacity))
+                    Divider()
+                }
+                WritingView()
+                    .id("writing")
             }
-            WritingView()
-                .id("writing")
+            .animation(.easeOut(duration: 0.18), value: appState.libraryVisible)
+
+            if appState.isFullscreen && !appState.topFadeSuppressed {
+                LinearGradient(
+                    colors: [Color(nsColor: colors.background), Color(nsColor: colors.background).opacity(0)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: appState.configuration.fullscreenFadeHeight)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+            }
         }
-        .frame(minWidth: 560, minHeight: 400)
+        .frame(minWidth: 480, minHeight: 360)
         .background(Color(nsColor: colors.background))
-        .animation(.easeOut(duration: 0.18), value: appState.libraryVisible)
-        .preferredColorScheme(appState.appearance.colorScheme)
+        .animation(.easeOut(duration: 0.2), value: appState.topFadeSuppressed)
         .background {
             if appState.libraryVisible {
                 Button("") { appState.closeLibrary() }

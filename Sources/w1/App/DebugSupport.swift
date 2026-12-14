@@ -45,14 +45,19 @@ enum DebugSupport {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
         case "new":
             AppState.shared.newDocument()
-        default:
-            if command.hasPrefix("appearance ") {
-                let mode = String(command.dropFirst("appearance ".count))
-                if let appearance = AppearanceMode(rawValue: mode) {
-                    AppState.shared.setAppearance(appearance)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
-                }
+        case "fullscreen":
+            NSApp.keyWindow?.toggleFullScreen(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { dumpWindow() }
+        case "scrollup":
+            if let coordinator = NSApp.keyWindow?.firstResponder as? NSTextView,
+               let scroll = coordinator.enclosingScrollView {
+                let y = max(0, scroll.contentView.bounds.origin.y - 200)
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
+                scroll.reflectScrolledClipView(scroll.contentView)
             }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
+        default:
+            break
         }
     }
 
@@ -62,6 +67,10 @@ enum DebugSupport {
         libraryVisible: \(AppState.shared.libraryVisible)
         cursor: \(AppState.shared.session.cursorLocation)
         textLength: \(AppState.shared.session.text.count)
+        fullscreen: \(AppState.shared.isFullscreen)
+        fadeSuppressed: \(AppState.shared.topFadeSuppressed)
+        scrollY: \(AppState.shared.session.scrollY)
+        trafficAlpha: \(NSApp.keyWindow?.standardWindowButton(.closeButton)?.alphaValue ?? -1)
         """
         try? state.write(toFile: "/tmp/w1-state.txt", atomically: true, encoding: .utf8)
         guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
