@@ -12,6 +12,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/w1"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp HELP.md "$APP/Contents/Resources/HELP.md"
 
 if [ ! -f Resources/AppIcon.icns ]; then
   ./Scripts/make-icon.sh

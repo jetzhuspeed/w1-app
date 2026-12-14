@@ -15,3 +15,14 @@ struct SidebarMenuCommand: View {
         .keyboardShortcut("s", modifiers: [.control, .command])
     }
 }
+
+struct HelpMenuCommand: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("w.1 Help") {
+            openWindow(id: "help")
+        }
+        .keyboardShortcut("?", modifiers: .command)
+    }
+}

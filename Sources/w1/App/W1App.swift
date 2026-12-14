@@ -81,6 +81,9 @@ struct W1App: App {
                 }
                 .keyboardShortcut("f", modifiers: .command)
             }
+            CommandGroup(replacing: .help) {
+                HelpMenuCommand()
+            }
             CommandGroup(replacing: .sidebar) {
                 SidebarMenuCommand()
             }
@@ -90,5 +93,11 @@ struct W1App: App {
             SettingsView()
                 .environmentObject(AppState.shared)
         }
+
+        Window("w.1 Help", id: "help") {
+            HelpView()
+                .environmentObject(AppState.shared)
+        }
+        .defaultSize(width: 680, height: 760)
     }
 }

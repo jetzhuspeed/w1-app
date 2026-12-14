@@ -130,6 +130,21 @@ enum DebugSupport {
         case "yourwriting":
             AppState.shared.openYourWriting()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "helpmenu":
+            if let help = NSApp.mainMenu?.items.first(where: { $0.title == "Help" })?.submenu,
+               help.items.count > 0 {
+                help.performActionForItem(at: 0)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                if let window = NSApp.windows.first(where: { $0.title == "w.1 Help" }),
+                   let view = window.contentView,
+                   let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: rep)
+                    if let data = rep.representation(using: .png, properties: [:]) {
+                        try? data.write(to: URL(fileURLWithPath: "/tmp/w1-help.png"))
+                    }
+                }
+            }
         case "viewmenu":
             NSApp.activate(ignoringOtherApps: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
