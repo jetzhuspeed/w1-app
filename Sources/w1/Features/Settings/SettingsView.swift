@@ -1,0 +1,50 @@
+import AppKit
+import SwiftUI
+
+struct SettingsView: View {
+    @EnvironmentObject var appState: AppState
+
+    var body: some View {
+        Form {
+            Picker("Appearance", selection: Binding(
+                get: { appState.appearance },
+                set: { appState.setAppearance($0) }
+            )) {
+                ForEach(AppearanceMode.allCases) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            }
+
+            LabeledContent("Writing Folder") {
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text(appState.store.folderURL.path)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    HStack {
+                        Button("Reveal in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([appState.store.folderURL])
+                        }
+                        Button("Change…") { chooseFolder() }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 480)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Choose"
+        panel.message = "Choose the folder where w.1 keeps your writing."
+        if panel.runModal() == .OK, let url = panel.url {
+            appState.changeWritingFolder(to: url)
+        }
+    }
+}

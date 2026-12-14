@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+CONFIG="${1:-release}"
+APP="build/w.1.app"
+
+swift build -c "$CONFIG"
+BIN="$(swift build -c "$CONFIG" --show-bin-path)/w1"
+
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/w1"
+cp Resources/Info.plist "$APP/Contents/Info.plist"
+
+if [ ! -f Resources/AppIcon.icns ]; then
+  ./Scripts/make-icon.sh
+fi
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+
+codesign --force --sign - "$APP" >/dev/null 2>&1
+echo "Built $APP"
