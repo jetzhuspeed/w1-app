@@ -90,6 +90,12 @@ enum DebugSupport {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
         case "metrics":
             reportMetrics()
+        case "selectmid":
+            if let textView = findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView) {
+                let mid = (textView.string as NSString).length / 2
+                textView.setSelectedRange(NSRange(location: mid, length: 0))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
         case let command where command.hasPrefix("resize"):
             let height = Double(command.dropFirst("resize".count).trimmingCharacters(in: .whitespaces)) ?? 900
             if let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) {

@@ -217,7 +217,8 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
 
     func textViewDidChangeSelection(_ notification: Notification) {
         appState.session.cursorLocation = textView.selectedRange().location
-        typewriterScrollIfNeeded()
+        // Caret placement (mouse or keys) stays static like windowed mode;
+        // only typing drives the fullscreen typewriter scroll.
     }
 
     // MARK: - Window chrome
