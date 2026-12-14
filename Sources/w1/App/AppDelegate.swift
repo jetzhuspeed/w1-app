@@ -14,6 +14,15 @@ final class MenuCleanupDelegate: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         original?.menuNeedsUpdate?(menu)
+        Self.clean(menu)
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        original?.menuWillOpen?(menu)
+        Self.clean(menu)
+    }
+
+    static func clean(_ menu: NSMenu) {
         if let first = menu.items.first, first.isSeparatorItem {
             menu.removeItem(first)
         }
@@ -26,6 +35,10 @@ final class MenuCleanupDelegate: NSObject, NSMenuDelegate {
         for item in menu.items where item.title == "Toggle Sidebar" {
             menu.removeItem(item)
         }
+        for item in menu.items where item.title == "Enter Full Screen" || item.title == "Exit Full Screen" {
+            item.keyEquivalent = "f"
+            item.keyEquivalentModifierMask = [.control, .command]
+        }
     }
 }
 
@@ -33,8 +46,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let menuCleanup = MenuCleanupDelegate()
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        NSWindow.allowsAutomaticWindowTabbing = false
         NSApp.activate(ignoringOtherApps: true)
         Self.installMenuCleanup()
+
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                Self.installMenuCleanup()
+            }
+        }
+        NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification,
+            object: nil,
+            queue: .main
+        ) { note in
+            MainActor.assumeIsolated {
+                if let menu = note.object as? NSMenu {
+                    MenuCleanupDelegate.clean(menu)
+                }
+            }
+        }
 
         #if DEBUG
         DebugSupport.install()

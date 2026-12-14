@@ -130,11 +130,22 @@ enum DebugSupport {
         case "yourwriting":
             AppState.shared.openYourWriting()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "viewmenu":
+            NSApp.activate(ignoringOtherApps: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                guard let view = NSApp.mainMenu?.items.first(where: { $0.title == "View" })?.submenu else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    view.cancelTrackingWithoutAnimation()
+                }
+                view.popUp(positioning: nil, at: NSPoint(x: 100, y: 100), in: NSApp.keyWindow?.contentView)
+                execute("menudump")
+            }
         case "menudump":
             var report = ""
             for menu in NSApp.mainMenu?.items ?? [] {
                 AppDelegate.installMenuCleanup()
-                menu.submenu?.delegate?.menuNeedsUpdate?(menu.submenu!)
+                menu.submenu?.update()
+                if let sub = menu.submenu { MenuCleanupDelegate.clean(sub) }
                 report += "== \(menu.title) ==\n"
                 for item in menu.submenu?.items ?? [] {
                     let key = item.keyEquivalent.isEmpty ? "" : " [\(item.keyEquivalentModifierMask.rawValue):\(item.keyEquivalent)]"

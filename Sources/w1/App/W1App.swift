@@ -4,6 +4,10 @@ import SwiftUI
 struct W1App: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
+    init() {
+        NSWindow.allowsAutomaticWindowTabbing = false
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -79,8 +83,6 @@ struct W1App: App {
             }
             CommandGroup(replacing: .sidebar) {
                 SidebarMenuCommand()
-                Divider()
-                FullScreenMenuCommand()
             }
         }
 

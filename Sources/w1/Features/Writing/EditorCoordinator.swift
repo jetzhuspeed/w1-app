@@ -97,6 +97,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
                 guard let self,
                       let window = note.object as? NSWindow,
                       window === self.scrollView.window else { return }
+                window.tabbingMode = .disallowed
                 self.syncDocumentIfNeeded()
                 window.makeFirstResponder(self.textView)
             }
@@ -129,6 +130,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
 
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.scrollView.window else { return }
+            window.tabbingMode = .disallowed
             window.setFrameAutosaveName("W1MainWindow")
             window.makeFirstResponder(self.textView)
             self.updateBottomInset()
