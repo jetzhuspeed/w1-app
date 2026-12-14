@@ -25,6 +25,16 @@ struct W1App: App {
             }
             CommandGroup(replacing: .toolbar) { }
             CommandGroup(replacing: .sidebar) { }
+            CommandMenu("Appearance") {
+                Picker("Appearance", selection: Binding(
+                    get: { AppState.shared.appearance },
+                    set: { AppState.shared.setAppearance($0) }
+                )) {
+                    ForEach(AppearanceMode.allCases) { mode in
+                        Text(mode.label).tag(mode)
+                    }
+                }
+            }
         }
 
         Settings {

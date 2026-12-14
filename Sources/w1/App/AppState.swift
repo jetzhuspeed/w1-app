@@ -6,6 +6,7 @@ import SwiftUI
 final class AppState: ObservableObject {
     static let shared = AppState()
 
+    @Published var appearance: AppearanceMode
     @Published var libraryVisible = false
     @Published var saveErrorMessage: String?
     @Published var isFullscreen = false
@@ -20,6 +21,7 @@ final class AppState: ObservableObject {
     private init() {
         let store = DocumentStore(folderURL: WritingFolderStore.resolve())
         self.store = store
+        self.appearance = AppStateStore.appearance
 
         var document: WritingDocument?
         var restoreCursor: Int?
@@ -94,6 +96,13 @@ final class AppState: ObservableObject {
 
     func closeLibrary() {
         libraryVisible = false
+    }
+
+    // MARK: - Appearance
+
+    func setAppearance(_ mode: AppearanceMode) {
+        appearance = mode
+        AppStateStore.appearance = mode
     }
 
     // MARK: - Writing Folder

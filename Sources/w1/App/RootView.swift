@@ -32,6 +32,7 @@ struct RootView: View {
         }
         .frame(minWidth: 480, minHeight: 360)
         .background(Color(nsColor: colors.background))
+        .preferredColorScheme(appState.appearance.colorScheme)
         .animation(.easeOut(duration: 0.2), value: appState.topFadeSuppressed)
         .background {
             if appState.libraryVisible {

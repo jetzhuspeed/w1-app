@@ -4,10 +4,16 @@ enum AppStateStore {
     private static let defaults = UserDefaults.standard
 
     private enum Key {
+        static let appearance = "appearance"
         static let writingFolderPath = "writingFolderPath"
         static let lastDocumentPath = "lastDocumentPath"
         static let cursorLocation = "cursorLocation"
         static let scrollY = "scrollY"
+    }
+
+    static var appearance: AppearanceMode {
+        get { AppearanceMode(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system }
+        set { defaults.set(newValue.rawValue, forKey: Key.appearance) }
     }
 
     static var writingFolderPath: String? {

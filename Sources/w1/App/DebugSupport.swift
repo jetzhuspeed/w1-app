@@ -64,6 +64,12 @@ enum DebugSupport {
             probeHitTesting()
         case "hittest":
             probeHitTest()
+        case let command where command.hasPrefix("appearance "):
+            let mode = String(command.dropFirst("appearance ".count))
+            if let appearance = AppearanceMode(rawValue: mode) {
+                AppState.shared.setAppearance(appearance)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+            }
         case "extend":
             verifyExtend()
         case let command where command.hasPrefix("resize"):
@@ -202,6 +208,9 @@ enum DebugSupport {
         fullscreen: \(AppState.shared.isFullscreen)
         fadeSuppressed: \(AppState.shared.topFadeSuppressed)
         scrollY: \(AppState.shared.session.scrollY)
+        appearance: \(AppState.shared.appearance.rawValue)
+        effective: \(NSApp.effectiveAppearance.name.rawValue)
+        editorBackground: \(findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView)?.backgroundColor.description ?? "nil")
         trafficAlpha: \(NSApp.keyWindow?.standardWindowButton(.closeButton)?.alphaValue ?? -1)
         """
         try? state.write(toFile: "/tmp/w1-state.txt", atomically: true, encoding: .utf8)
