@@ -9,7 +9,7 @@ struct W1App: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             RootView()
                 .environmentObject(AppState.shared)
         }

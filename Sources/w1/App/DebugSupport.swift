@@ -130,6 +130,12 @@ enum DebugSupport {
         case "yourwriting":
             AppState.shared.openYourWriting()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "winlist":
+            var report = ""
+            for w in NSApp.windows {
+                report += "\(w.title) | vis=\(w.isVisible) | titled=\(w.styleMask.contains(.titled)) | h=\(w.frame.height) | key=\(w.isKeyWindow)\n"
+            }
+            try? report.write(toFile: "/tmp/w1-wins.txt", atomically: true, encoding: .utf8)
         case "helpmenu":
             if let help = NSApp.mainMenu?.items.first(where: { $0.title == "Help" })?.submenu,
                help.items.count > 0 {

@@ -126,6 +126,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        true
+        if !flag {
+            Self.ensureMainWindow()
+        }
+        return true
+    }
+
+    static var openWindowAction: ((String) -> Void)?
+
+    /// SwiftUI WindowGroup does not recreate a window on Dock reopen.
+    static func ensureMainWindow() {
+        let hasMain = NSApp.windows.contains {
+            $0.isVisible && $0.styleMask.contains(.titled) && $0.frame.height > 200
+                && $0.title != "w.1 Help" && !$0.title.contains("Settings")
+        }
+        if !hasMain {
+            if let openWindowAction {
+                openWindowAction("main")
+            } else {
+                NSApp.sendAction(#selector(NSResponder.newWindowForTab(_:)), to: nil, from: nil)
+            }
+        }
     }
 }

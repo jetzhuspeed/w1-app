@@ -162,6 +162,7 @@ final class AppState: ObservableObject {
     }
 
     func newDraft() {
+        AppDelegate.ensureMainWindow()
         leaveCurrentPage()
         let url = PageLibrary.nextPageURL(in: store.folderURL, date: todayLogical)
         let draft = WritingDocument(fileURL: url, content: "", lastModified: Date())
@@ -272,6 +273,7 @@ final class AppState: ObservableObject {
 
     /// Opens the sidebar on the full history list (never a toggle).
     func openYourWriting() {
+        AppDelegate.ensureMainWindow()
         searchQuery = ""
         searchRequested = false
         sidebarVisible = true
@@ -292,6 +294,7 @@ final class AppState: ObservableObject {
     }
 
     func beginGlobalSearch() {
+        AppDelegate.ensureMainWindow()
         sidebarVisible = true
         searchRequested = true
     }

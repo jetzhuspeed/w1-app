@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         let colors = EditorColors.resolve(for: colorScheme)
@@ -29,6 +30,9 @@ struct RootView: View {
                 .allowsHitTesting(false)
                 .transition(.opacity)
             }
+        }
+        .onAppear {
+            AppDelegate.openWindowAction = { id in openWindow(id: id) }
         }
         .frame(minWidth: 480, minHeight: 360)
         .background(Color(nsColor: colors.background))
