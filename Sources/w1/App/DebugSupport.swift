@@ -130,6 +130,8 @@ enum DebugSupport {
         case "yourwriting":
             AppState.shared.openYourWriting()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "desync":
+            AppState.shared.session.updateText("")
         case "hide":
             NSApp.hide(nil)
         case "tvstate":

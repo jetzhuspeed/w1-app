@@ -195,6 +195,15 @@ final class AppState: ObservableObject {
         if session.isDraft { return }
         if session.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let url = session.document.fileURL
+            // Never destroy disk content on a session/disk desync: if the
+            // file still holds writing, restore it into the session instead.
+            let disk = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            guard disk.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                if let document = try? store.read(at: url) {
+                    session.load(document, restoreCursor: (document.content as NSString).length)
+                }
+                return
+            }
             NSWorkspace.shared.recycle([url]) { [weak self] _, _ in
                 MainActor.assumeIsolated {
                     self?.refreshPages()
