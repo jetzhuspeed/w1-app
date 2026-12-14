@@ -56,7 +56,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
 
         textView.delegate = self
 
-        let scrollView = NSScrollView()
+        let scrollView = WritingScrollView()
         scrollView.documentView = textView
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
@@ -260,7 +260,8 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
               let container = textView.textContainer else { return }
         let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
         let caretRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: container)
-        let target = caretRect.minY - clipHeight * appState.configuration.fullscreenCaretFraction
+        let caretY = caretRect.minY + textView.textContainerInset.height
+        let target = caretY - clipHeight * appState.configuration.fullscreenCaretFraction
         let maxY = max(0, textView.frame.height + scrollView.contentInsets.bottom - clipHeight)
         let clamped = min(max(0, target), maxY)
         if abs(scrollView.contentView.bounds.origin.y - clamped) > 1 {

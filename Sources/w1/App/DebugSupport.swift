@@ -2,7 +2,8 @@
 import AppKit
 
 // Debug-only verification hooks (never compiled into release builds).
-// Polls /tmp/w1-command.txt for: dump | insert | library | new | appearance <mode>
+// Polls /tmp/w1-command.txt for:
+// dump | insert | backspace | library | new | fullscreen | scrollup | probe | hittest
 @MainActor
 enum DebugSupport {
     private static let commandURL = URL(fileURLWithPath: "/tmp/w1-command.txt")
@@ -52,16 +53,89 @@ enum DebugSupport {
             NSApp.keyWindow?.toggleFullScreen(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { dumpWindow() }
         case "scrollup":
-            if let coordinator = NSApp.keyWindow?.firstResponder as? NSTextView,
-               let scroll = coordinator.enclosingScrollView {
+            if let textView = NSApp.keyWindow?.firstResponder as? NSTextView,
+               let scroll = textView.enclosingScrollView {
                 let y = max(0, scroll.contentView.bounds.origin.y - 200)
                 scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
                 scroll.reflectScrolledClipView(scroll.contentView)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
+        case "probe":
+            probeHitTesting()
+        case "hittest":
+            probeHitTest()
         default:
             break
         }
+    }
+
+    private static func lineRects() -> (blank: NSRect?, first: NSRect?)? {
+        guard let textView = NSApp.keyWindow?.firstResponder as? NSTextView,
+              let layoutManager = textView.layoutManager,
+              let container = textView.textContainer else { return nil }
+        layoutManager.ensureLayout(for: container)
+        let text = textView.string as NSString
+        var blank: NSRect?
+        var first: NSRect?
+        layoutManager.enumerateLineFragments(
+            forGlyphRange: NSRange(location: 0, length: layoutManager.numberOfGlyphs)
+        ) { fragment, _, _, glyphRange, stop in
+            let charRange = layoutManager.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
+            if charRange.length == 1 && text.character(at: charRange.location) == 10 && charRange.location > 0 {
+                blank = fragment
+            }
+            if charRange.location == 0 && charRange.length > 1 { first = fragment }
+            if blank != nil && first != nil { stop.pointee = true }
+        }
+        return (blank, first)
+    }
+
+    private static func probeHitTesting() {
+        guard let textView = NSApp.keyWindow?.firstResponder as? NSTextView,
+              let layoutManager = textView.layoutManager,
+              let container = textView.textContainer,
+              let rects = lineRects(), let f = rects.blank, let first = rects.first else { return }
+        let inset = textView.textContainerInset
+        var report = "inset=\(inset)\nblankFragment=\(f)\n"
+        let points: [(String, NSPoint)] = [
+            ("fragmentCenter", NSPoint(x: f.midX, y: f.midY + inset.height)),
+            ("emptyLineMidColumn", NSPoint(x: 300, y: f.midY + inset.height)),
+            ("firstLineCenter", NSPoint(x: first.midX, y: first.midY + inset.height)),
+            ("gapAfterFirst", NSPoint(x: 300, y: first.maxY + 8 + inset.height))
+        ]
+        for (label, point) in points {
+            let insertion = textView.characterIndexForInsertion(at: point)
+            let containerPoint = NSPoint(x: point.x, y: point.y - inset.height)
+            let glyph = layoutManager.characterIndex(for: containerPoint, in: container, fractionOfDistanceBetweenInsertionPoints: nil)
+            report += "\(label): point=\(point) insertion=\(insertion) glyphIndex=\(glyph)\n"
+        }
+        try? report.write(toFile: "/tmp/w1-probe.txt", atomically: true, encoding: .utf8)
+        dumpWindow()
+    }
+
+    private static func probeHitTest() {
+        guard let textView = NSApp.keyWindow?.firstResponder as? NSTextView,
+              let window = textView.window,
+              let content = window.contentView,
+              let scroll = textView.enclosingScrollView,
+              let rects = lineRects(), let blank = rects.blank, let first = rects.first else { return }
+        scroll.contentView.scroll(to: .zero)
+        scroll.reflectScrolledClipView(scroll.contentView)
+        let inset = textView.textContainerInset
+        var report = ""
+        let points: [(String, NSPoint)] = [
+            ("blankCenter", NSPoint(x: 300, y: blank.midY + inset.height)),
+            ("gapAfterFirst", NSPoint(x: 300, y: first.maxY + 8 + inset.height)),
+            ("firstCenter", NSPoint(x: 140, y: first.midY + inset.height))
+        ]
+        for (label, point) in points {
+            let inContent = content.convert(point, from: textView)
+            let hit = content.hitTest(inContent)
+            let hitClass = hit.map { String(describing: type(of: $0)) } ?? "nil"
+            report += "\(label): hit=\(hitClass) isTextView=\(hit === textView)\n"
+        }
+        try? report.write(toFile: "/tmp/w1-probe.txt", atomically: true, encoding: .utf8)
+        dumpWindow()
     }
 
     private static func dumpWindow() {
