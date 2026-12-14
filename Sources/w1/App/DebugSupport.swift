@@ -119,6 +119,14 @@ enum DebugSupport {
         case "activate":
             AppState.shared.reactivate()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
+        case "menudump":
+            var report = ""
+            if let viewMenu = NSApp.mainMenu?.items.first(where: { $0.title == "View" })?.submenu {
+                for item in viewMenu.items {
+                    report += "\(item.title) | indent=\(item.indentationLevel) | image=\(item.image != nil) | state=\(item.state.rawValue) | alt=\(item.isAlternate)\n"
+                }
+            }
+            try? report.write(toFile: "/tmp/w1-menu.txt", atomically: true, encoding: .utf8)
         case "undo":
             AppState.shared.undoLast()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }

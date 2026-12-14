@@ -16,13 +16,17 @@ struct ViewMenuCommands: View {
 
         Divider()
 
-        Button("Find…") {
+        Button {
             state.showFindBar()
+        } label: {
+            Label("Find…", systemImage: "magnifyingglass")
         }
         .keyboardShortcut("f", modifiers: .command)
 
-        Button("Search All Pages…") {
+        Button {
             state.beginGlobalSearch()
+        } label: {
+            Label("Search All Pages…", systemImage: "doc.text.magnifyingglass")
         }
         .keyboardShortcut("f", modifiers: [.command, .shift])
     }
