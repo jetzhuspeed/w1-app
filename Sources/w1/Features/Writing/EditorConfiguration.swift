@@ -48,13 +48,59 @@ struct EditorColors {
     }
 }
 
+enum ScriptContext {
+    case cjk
+    case latin
+
+    /// Column: 32 hanzi vs ~62 latin characters at the body size.
+    var columnWidth: CGFloat {
+        switch self {
+        case .cjk: return 32 * 19
+        case .latin: return 590
+        }
+    }
+
+    /// Paragraph gap: 0.9x the context line height (32.4 / 29.4).
+    var paragraphSpacing: CGFloat {
+        switch self {
+        case .cjk: return 29.2
+        case .latin: return 26.5
+        }
+    }
+
+    var lineHeight: CGFloat {
+        switch self {
+        case .cjk: return 32.4
+        case .latin: return 29.4
+        }
+    }
+
+    static func detect(_ text: String, systemIsCJK: Bool) -> ScriptContext {
+        var cjk = 0
+        var latin = 0
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 0x4E00...0x9FFF, 0x3400...0x4DBF, 0x3000...0x303F, 0xFF00...0xFFEF:
+                cjk += 1
+            case 0x41...0x5A, 0x61...0x7A:
+                latin += 1
+            default:
+                break
+            }
+        }
+        if cjk + latin == 0 { return systemIsCJK ? .cjk : .latin }
+        return cjk >= latin ? .cjk : .latin
+    }
+}
+
 struct EditorConfiguration {
     let fontSize: CGFloat = 19
-    let writingWidth: CGFloat = 620
     let minimumMargin: CGFloat = 48
     let topInset: CGFloat = 88
     let cursorWidth: CGFloat = 2
-    let lineSpacing: CGFloat = 6
+    // Natural line height + this spacing lands CJK at 1.7x and latin at
+    // 1.55x simultaneously, because natural heights differ per script.
+    let lineSpacing: CGFloat = 6.4
     let bottomWhitespaceFraction: CGFloat = 0.25
     let fullscreenCaretFraction: CGFloat = 0.40
     let fullscreenFadeHeight: CGFloat = 120
@@ -78,21 +124,26 @@ struct EditorConfiguration {
         font.ascender - font.descender
     }
 
-    var paragraphStyle: NSParagraphStyle {
+    func paragraphStyle(for context: ScriptContext, quote: Bool = false) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
         // Natural line height plus spacing keeps the caret glyph-sized;
         // fixed min/max line heights stretched it to the full line box.
         style.lineSpacing = lineSpacing
-        style.paragraphSpacing = 0
+        style.paragraphSpacing = context.paragraphSpacing
         style.lineBreakStrategy = .pushOut
+        if quote {
+            style.alignment = .center
+            style.paragraphSpacingBefore = context.lineHeight * 1.5
+            style.paragraphSpacing = context.lineHeight * 1.5
+        }
         return style
     }
 
-    func typingAttributes(colors: EditorColors) -> [NSAttributedString.Key: Any] {
+    func typingAttributes(colors: EditorColors, context: ScriptContext) -> [NSAttributedString.Key: Any] {
         [
             .font: font,
             .foregroundColor: colors.text,
-            .paragraphStyle: paragraphStyle
+            .paragraphStyle: paragraphStyle(for: context)
         ]
     }
 }

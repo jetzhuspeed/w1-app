@@ -9,7 +9,7 @@ struct WritingView: View {
         GeometryReader { geometry in
             let config = appState.configuration
             let width = min(
-                config.writingWidth,
+                appState.scriptContext.columnWidth,
                 max(280, geometry.size.width - config.minimumMargin * 2)
             )
             NativeEditorView()

@@ -132,6 +132,23 @@ enum DebugSupport {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
         case "hide":
             NSApp.hide(nil)
+        case "tvstate":
+            var report = "no coordinator"
+            if let c = EditorCoordinator.current {
+                report = "tvLen=\(c.textView.string.count) sel=\(c.textView.selectedRange().location) loaded=\(String(describing: c.loadedLoadID)) session=\(AppState.shared.session.loadID) sessionLen=\(AppState.shared.session.text.count) tvIdentity=\(ObjectIdentifier(c.textView))"
+            report += " | docViewIsTV=\(c.scrollView.documentView === c.textView) tvWindow=\(c.textView.window != nil) hidden=\(c.textView.isHidden) frame=\(c.textView.frame) containerW=\(c.textView.textContainer?.containerSize.width ?? -1) lm=\(c.textView.layoutManager != nil) glyphs=\(c.textView.layoutManager?.numberOfGlyphs ?? -1) storageLen=\(c.textView.textStorage?.length ?? -1) lmStorageSame=\(c.textView.layoutManager?.textStorage === c.textView.textStorage) tcLM=\(c.textView.textContainer?.layoutManager === c.textView.layoutManager) firstResp=\(c.textView.window?.firstResponder === c.textView)"
+            }
+            if let window = NSApp.keyWindow {
+                var all: [NSTextView] = []
+                func walk(_ v: NSView) {
+                    if let t = v as? NSTextView { all.append(t) }
+                    v.subviews.forEach(walk)
+                }
+                window.contentView.map(walk)
+                report += " | inWindow=" + all.map { "\(ObjectIdentifier($0)):\($0.string.count):sel\($0.selectedRange().location)" }.joined(separator: ",")
+                report += " | docView=" + String(describing: (window.contentView?.subviews.first?.subviews.compactMap { $0 as? NSScrollView }.first)?.documentView.map { ObjectIdentifier($0) })
+            }
+            try? report.write(toFile: "/tmp/w1-tv.txt", atomically: true, encoding: .utf8)
         case "winlist":
             var report = ""
             for w in NSApp.windows {
@@ -357,6 +374,9 @@ enum DebugSupport {
         draftDate: \(AppState.shared.session.draftDate)
         today: \(AppState.shared.todayLogical)
         hour: \(AppState.shared.dayStartHour)
+        context: \(AppState.shared.scriptContext)
+        sysCJK: \(AppState.shared.configuration.isCJKSystemLanguage)
+        pref: \(Locale.preferredLanguages.first ?? "?")
         trashUndo: \(AppState.shared.trashUndoCount)
         pages: \(AppState.shared.pages.count)
         query: \(AppState.shared.searchQuery)

@@ -2,10 +2,12 @@ import AppKit
 
 @MainActor
 final class EditorCoordinator: NSObject, NSTextViewDelegate {
+    static weak var current: EditorCoordinator?
     private let appState: AppState
     private(set) var textView: CaretTextView!
     private(set) var scrollView: NSScrollView!
-    private var loadedLoadID: UUID?
+    var loadedLoadID: UUID?
+    private var lastParagraphSignature = -1
     private var appliedColors: EditorColorsKey?
     private var scrollObserver: NSObjectProtocol?
     private var frameObserver: NSObjectProtocol?
@@ -15,6 +17,8 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
 
     init(appState: AppState) {
         self.appState = appState
+        super.init()
+        Self.current = self
     }
 
     func makeScrollView() -> NSScrollView {
@@ -141,7 +145,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     }
 
     func applyAppearance(colors: EditorColors, configuration: EditorConfiguration) {
-        let key = EditorColorsKey(colors: colors, fontSize: configuration.fontSize)
+        let key = EditorColorsKey(colors: colors, fontSize: configuration.fontSize, context: appState.scriptContext)
         guard key != appliedColors else { return }
         appliedColors = key
 
@@ -151,12 +155,15 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         textView.selectedTextAttributes = [.backgroundColor: colors.selection]
         scrollView.backgroundColor = colors.background
 
-        let attributes = configuration.typingAttributes(colors: colors)
+        let context = appState.scriptContext
+        let attributes = configuration.typingAttributes(colors: colors, context: context)
         textView.typingAttributes = attributes
-        textView.defaultParagraphStyle = configuration.paragraphStyle
+        textView.defaultParagraphStyle = configuration.paragraphStyle(for: context)
         if let storage = textView.textStorage, storage.length > 0 {
             storage.setAttributes(attributes, range: NSRange(location: 0, length: storage.length))
         }
+        lastParagraphSignature = -1
+        applyParagraphStyles()
         textView.textContainerInset = NSSize(width: 0, height: configuration.topInset)
     }
 
@@ -170,6 +177,29 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         if let scroll = scrollView as? WritingScrollView {
             scroll.desiredBottomInset = max(0, clipHeight * config.bottomWhitespaceFraction - config.topInset)
             scroll.contentInsets = scroll.contentInsets
+        }
+    }
+
+    /// Per-paragraph typography: quote lines ("> ") center with 1.5x line
+    /// height breathing room; everything else uses the page's script context.
+    private func applyParagraphStyles() {
+        guard let storage = textView.textStorage else { return }
+        let ns = textView.string as NSString
+        let full = NSRange(location: 0, length: ns.length)
+        var newlines = 0
+        var quotes = 0
+        ns.enumerateSubstrings(in: full, options: .byParagraphs) { sub, range, _, _ in
+            newlines += 1
+            if let sub, sub.hasPrefix("> ") { quotes += 1 }
+        }
+        let signature = newlines * 31 + quotes
+        guard signature != lastParagraphSignature else { return }
+        lastParagraphSignature = signature
+        let context = appState.scriptContext
+        storage.addAttribute(.paragraphStyle, value: appState.configuration.paragraphStyle(for: context), range: full)
+        ns.enumerateSubstrings(in: full, options: .byParagraphs) { sub, range, _, _ in
+            guard let sub, sub.hasPrefix("> ") else { return }
+            storage.addAttribute(.paragraphStyle, value: self.appState.configuration.paragraphStyle(for: context, quote: true), range: range)
         }
     }
 
@@ -192,6 +222,8 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
 
         textView.undoManager?.removeAllActions()
         textView.string = session.text
+        lastParagraphSignature = -1
+        applyParagraphStyles()
 
         if let container = textView.textContainer {
             textView.layoutManager?.ensureLayout(for: container)
@@ -296,10 +328,12 @@ private struct EditorColorsKey: Equatable {
     let background: String
     let text: String
     let fontSize: CGFloat
+    let context: ScriptContext
 
-    init(colors: EditorColors, fontSize: CGFloat) {
+    init(colors: EditorColors, fontSize: CGFloat, context: ScriptContext) {
         self.background = colors.background.description
         self.text = colors.text.description
         self.fontSize = fontSize
+        self.context = context
     }
 }

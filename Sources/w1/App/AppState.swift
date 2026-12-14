@@ -15,6 +15,7 @@ final class AppState: ObservableObject {
     @Published var topFadeVisible = false
     @Published var pages: [PageInfo] = []
     @Published var dayStartHour: Int
+    @Published var scriptContext: ScriptContext = .latin
 
     let configuration = EditorConfiguration()
     let textUndoManager = UndoManager()
@@ -61,6 +62,7 @@ final class AppState: ObservableObject {
             session.loadDraft(draft, date: today)
         }
 
+        self.scriptContext = ScriptContext.detect(session.text, systemIsCJK: configuration.isCJKSystemLanguage)
         self.autosave = AutosaveCoordinator(session: session, storeProvider: { store })
         autosave.storeProvider = { [weak self] in self?.store ?? store }
         autosave.onSaved = { [weak self] _ in
@@ -78,6 +80,13 @@ final class AppState: ObservableObject {
     }
 
     private var cancellables: Set<AnyCancellable> = []
+
+    /// Recomputed when typing pauses, so mixed pages adapt calmly
+    /// instead of jittering on every keystroke.
+    func updateScriptContext() {
+        let detected = ScriptContext.detect(session.text, systemIsCJK: configuration.isCJKSystemLanguage)
+        if detected != scriptContext { scriptContext = detected }
+    }
 
     // MARK: - Index
 
@@ -157,6 +166,7 @@ final class AppState: ObservableObject {
         leaveCurrentPage()
         guard let document = try? store.read(at: page.url) else { return }
         session.load(document, restoreCursor: (document.content as NSString).length)
+        scriptContext = ScriptContext.detect(document.content, systemIsCJK: configuration.isCJKSystemLanguage)
         refreshPages()
         watchCurrentFile()
     }
@@ -167,6 +177,7 @@ final class AppState: ObservableObject {
         let url = PageLibrary.nextPageURL(in: store.folderURL, date: todayLogical)
         let draft = WritingDocument(fileURL: url, content: "", lastModified: Date())
         session.loadDraft(draft, date: todayLogical)
+        scriptContext = ScriptContext.detect("", systemIsCJK: configuration.isCJKSystemLanguage)
         refreshPages()
         watchCurrentFile()
     }
