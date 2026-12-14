@@ -9,7 +9,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     private var appliedColors: EditorColorsKey?
     private var scrollObserver: NSObjectProtocol?
     private var windowObserver: NSObjectProtocol?
-    private var frameObserver: NSObjectProtocol?
     private var fullscreenObservers: [NSObjectProtocol] = []
     private var mouseMonitor: Any?
     private var lastBoundsY: CGFloat = 0
@@ -64,7 +63,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         scrollView.scrollerStyle = .overlay
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = true
-        scrollView.postsFrameChangedNotifications = true
 
         self.textView = textView
         self.scrollView = scrollView
@@ -76,16 +74,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.boundsChanged()
-            }
-        }
-
-        frameObserver = NotificationCenter.default.addObserver(
-            forName: NSView.frameDidChangeNotification,
-            object: scrollView,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.updateBottomInset()
             }
         }
 
@@ -114,7 +102,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
                           let window = note.object as? NSWindow,
                           window === self.scrollView.window else { return }
                     self.appState.isFullscreen = window.styleMask.contains(.fullScreen)
-                    self.updateBottomInset()
                     self.typewriterScrollIfNeeded()
                 }
             })
@@ -131,7 +118,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             guard let self, let window = self.scrollView.window else { return }
             window.setFrameAutosaveName("W1MainWindow")
             window.makeFirstResponder(self.textView)
-            self.updateBottomInset()
             self.syncDocumentIfNeeded()
         }
 
@@ -226,11 +212,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         }
     }
 
-    private func updateBottomInset() {
-        scrollView.contentInsets.bottom = scrollView.bounds.height * 0.5
-        typewriterScrollIfNeeded()
-    }
-
     // MARK: - Scrolling
 
     private func boundsChanged() {
@@ -262,7 +243,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         let caretRect = layoutManager.boundingRect(forGlyphRange: glyphRange, in: container)
         let caretY = caretRect.minY + textView.textContainerInset.height
         let target = caretY - clipHeight * appState.configuration.fullscreenCaretFraction
-        let maxY = max(0, textView.frame.height + scrollView.contentInsets.bottom - clipHeight)
+        let maxY = max(0, textView.frame.height - clipHeight)
         let clamped = min(max(0, target), maxY)
         if abs(scrollView.contentView.bounds.origin.y - clamped) > 1 {
             scrollView.contentView.scroll(to: NSPoint(x: 0, y: clamped))

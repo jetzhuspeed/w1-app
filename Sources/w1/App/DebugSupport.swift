@@ -66,6 +66,12 @@ enum DebugSupport {
             probeHitTest()
         case "extend":
             verifyExtend()
+        case let command where command.hasPrefix("resize"):
+            let height = Double(command.dropFirst("resize".count).trimmingCharacters(in: .whitespaces)) ?? 900
+            if let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) {
+                window.setContentSize(NSSize(width: 760, height: height))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { dumpWindow() }
         case "focus":
             if let window = NSApp.windows.first(where: { $0.isVisible }) {
                 window.makeKeyAndOrderFront(nil)
@@ -199,6 +205,20 @@ enum DebugSupport {
         trafficAlpha: \(NSApp.keyWindow?.standardWindowButton(.closeButton)?.alphaValue ?? -1)
         """
         try? state.write(toFile: "/tmp/w1-state.txt", atomically: true, encoding: .utf8)
+        var frames = ""
+        if let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }),
+           let content = window.contentView {
+            frames += "window=\(window.frame)\ncontent=\(content.frame)\n"
+            if let textView = findTextView(in: content), let scroll = textView.enclosingScrollView {
+                frames += "scroll=\(scroll.frame)\nclipBounds=\(scroll.contentView.bounds)\ninsets=\(scroll.contentInsets)\ntextView=\(textView.frame)\nscrollAutoresize=\(scroll.autoresizingMask.rawValue)\n"
+            }
+            func tree(_ view: NSView, _ depth: Int) {
+                frames += String(repeating: "  ", count: depth) + "\(type(of: view)) \(view.frame)\n"
+                if depth < 3 { for sub in view.subviews { tree(sub, depth + 1) } }
+            }
+            tree(content, 0)
+        }
+        try? frames.write(toFile: "/tmp/w1-frames.txt", atomically: true, encoding: .utf8)
         var windows = ""
         for window in NSApp.windows {
             windows += "\(type(of: window)) visible=\(window.isVisible) key=\(window.isKeyWindow) main=\(window.isMainWindow) frame=\(window.frame) responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")\n"
