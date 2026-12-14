@@ -13,4 +13,10 @@ final class CaretTextView: NSTextView {
         }
         caretRect.fill()
     }
+
+    // AppKit invalidates caret moves with a 1pt-wide rect; without widening
+    // it, the extra column of our 2pt caret survives as a ghost caret.
+    override func setNeedsDisplay(_ invalidRect: NSRect) {
+        super.setNeedsDisplay(invalidRect.insetBy(dx: -caretWidth, dy: 0))
+    }
 }

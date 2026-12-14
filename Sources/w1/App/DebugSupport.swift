@@ -40,6 +40,9 @@ enum DebugSupport {
             dumpWindow()
         case "insert":
             insertSampleText()
+        case "backspace":
+            (NSApp.keyWindow?.firstResponder as? NSTextView)?.deleteBackward(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
         case "library":
             AppState.shared.toggleLibrary()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
