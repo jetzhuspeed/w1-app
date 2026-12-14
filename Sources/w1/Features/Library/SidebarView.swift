@@ -31,6 +31,14 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Spacer()
+                SidebarCloseButton()
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 2)
+
             if appState.searchRequested || !query.isEmpty {
                 TextField("Search all pages", text: $appState.searchQuery)
                     .textFieldStyle(.plain)
@@ -147,5 +155,30 @@ private struct SidebarRow: View {
         var text = String(page.content[start..<end])
         if start > page.content.startIndex { text = "…" + text }
         return text.replacingOccurrences(of: "\n", with: " ")
+    }
+}
+
+private struct SidebarCloseButton: View {
+    @EnvironmentObject var appState: AppState
+    @State private var isHovered = false
+
+    var body: some View {
+        Button {
+            appState.closeSidebar()
+        } label: {
+            Image(systemName: "sidebar.left")
+                .font(.system(size: 13, weight: .light))
+                .foregroundStyle(isHovered ? .secondary : .tertiary)
+                .frame(width: 24, height: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color.primary.opacity(isHovered ? 0.06 : 0))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help("Hide Sidebar (⌃⌘S)")
+        .accessibilityLabel("Hide Sidebar")
     }
 }
