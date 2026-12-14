@@ -17,6 +17,7 @@ struct NativeEditorView: NSViewRepresentable {
         let colors = EditorColors.resolve(for: colorScheme)
         context.coordinator.applyAppearance(colors: colors, configuration: appState.configuration)
         context.coordinator.syncDocumentIfNeeded()
+        context.coordinator.refreshBottomInset()
         if !appState.libraryVisible {
             context.coordinator.focusEditor()
         }

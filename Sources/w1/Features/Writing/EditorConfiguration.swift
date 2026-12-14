@@ -52,8 +52,10 @@ struct EditorConfiguration {
     let fontSize: CGFloat = 19
     let writingWidth: CGFloat = 620
     let minimumMargin: CGFloat = 48
-    let topInset: CGFloat = 72
+    let topInset: CGFloat = 88
     let cursorWidth: CGFloat = 2
+    let lineSpacing: CGFloat = 6
+    let bottomWhitespaceFraction: CGFloat = 0.25
     let fullscreenCaretFraction: CGFloat = 0.40
     let fullscreenFadeHeight: CGFloat = 120
 
@@ -61,9 +63,6 @@ struct EditorConfiguration {
         let preferred = Locale.preferredLanguages.first ?? "en"
         return preferred.hasPrefix("zh") || preferred.hasPrefix("ja") || preferred.hasPrefix("ko")
     }
-
-    var lineHeight: CGFloat { isCJKSystemLanguage ? 33 : 28 }
-    var paragraphSpacing: CGFloat { isCJKSystemLanguage ? 16 : 14 }
 
     var font: NSFont {
         let base = NSFont.systemFont(ofSize: fontSize)
@@ -75,12 +74,16 @@ struct EditorConfiguration {
         return NSFont(descriptor: withFallback, size: fontSize) ?? base
     }
 
+    var caretHeight: CGFloat {
+        font.ascender - font.descender
+    }
+
     var paragraphStyle: NSParagraphStyle {
         let style = NSMutableParagraphStyle()
-        // Fixed line height keeps mixed CJK/Latin lines on an even grid.
-        style.minimumLineHeight = lineHeight
-        style.maximumLineHeight = lineHeight
-        style.paragraphSpacing = paragraphSpacing
+        // Natural line height plus spacing keeps the caret glyph-sized;
+        // fixed min/max line heights stretched it to the full line box.
+        style.lineSpacing = lineSpacing
+        style.paragraphSpacing = 0
         return style
     }
 

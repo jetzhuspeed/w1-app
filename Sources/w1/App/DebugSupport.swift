@@ -72,6 +72,14 @@ enum DebugSupport {
             }
         case "extend":
             verifyExtend()
+        case "returns":
+            editorTextView()?.insertText(
+                "\n\n\n\n",
+                replacementRange: editorTextView()?.selectedRange() ?? NSRange(location: 0, length: 0)
+            )
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "metrics":
+            reportMetrics()
         case let command where command.hasPrefix("resize"):
             let height = Double(command.dropFirst("resize".count).trimmingCharacters(in: .whitespaces)) ?? 900
             if let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil }) {
@@ -181,6 +189,37 @@ enum DebugSupport {
             if let found = findTextView(in: sub) { return found }
         }
         return nil
+    }
+
+    private static func reportMetrics() {
+        guard let textView = editorTextView(),
+              let layoutManager = textView.layoutManager,
+              let container = textView.textContainer else { return }
+        layoutManager.ensureLayout(for: container)
+        let config = AppState.shared.configuration
+        let songti = NSFont(name: "Songti SC", size: config.fontSize)
+        var report = "latinNatural=\(layoutManager.defaultLineHeight(for: config.font))\n"
+        if let songti {
+            report += "cjkNatural=\(layoutManager.defaultLineHeight(for: songti))\n"
+        }
+        report += "caretHeight=\(config.caretHeight)\n"
+        let text = textView.string as NSString
+        var english: NSRect?
+        var cjk: NSRect?
+        layoutManager.enumerateLineFragments(
+            forGlyphRange: NSRange(location: 0, length: layoutManager.numberOfGlyphs)
+        ) { fragment, used, _, glyphRange, stop in
+            let charRange = layoutManager.characterRange(forGlyphRange: glyphRange, actualGlyphRange: nil)
+            let line = text.substring(with: charRange)
+            if english == nil && line.hasPrefix("The Strange") { english = fragment }
+            if cjk == nil && line.hasPrefix("这是") { cjk = fragment }
+            if english != nil && cjk != nil { stop.pointee = true }
+        }
+        report += "englishFragment=\(english ?? .zero)\ncjkFragment=\(cjk ?? .zero)\n"
+        report += "insets=\(textView.enclosingScrollView?.contentInsets ?? NSEdgeInsetsZero)\n"
+        report += "topInset=\(textView.textContainerInset.height)\n"
+        try? report.write(toFile: "/tmp/w1-metrics.txt", atomically: true, encoding: .utf8)
+        dumpWindow()
     }
 
     private static func verifyExtend() {

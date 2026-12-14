@@ -1,6 +1,17 @@
 import AppKit
 
 final class WritingScrollView: NSScrollView {
+    // AppKit zeroes contentInsets during tiling after resizes; re-assert the
+    // desired bottom inset after every tile so the paper margin stays stable.
+    var desiredBottomInset: CGFloat = 0
+
+    override func tile() {
+        super.tile()
+        if contentInsets.bottom != desiredBottomInset {
+            contentInsets.bottom = desiredBottomInset
+        }
+    }
+
     // NSScrollView.hitTest swallows clicks when contentInsets are non-zero
     // (the half-window bottom whitespace), and NSClipView.hitTest also
     // returns nil for the last line and the area below the document.
