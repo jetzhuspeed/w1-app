@@ -36,14 +36,13 @@ final class AutosaveCoordinator {
         }
     }
 
-    @discardableResult
-    func saveNow() -> Bool {
+    func saveNow() {
         debounceWorkItem?.cancel()
         debounceWorkItem = nil
         safetyWorkItem?.cancel()
         safetyWorkItem = nil
 
-        guard session.isDirty else { return true }
+        guard session.isDirty else { return }
 
         let store = storeProvider()
         var url = session.document.fileURL
@@ -65,10 +64,8 @@ final class AutosaveCoordinator {
                 lastModified: Date()
             ))
             onSaved?(url)
-            return true
         } catch {
             onSaveFailure?(error.localizedDescription)
-            return false
         }
     }
 }

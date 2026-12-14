@@ -14,15 +14,6 @@ struct WritingView: View {
             )
             NativeEditorView()
                 .frame(width: width)
-                .overlay(alignment: .topLeading) {
-                    if let label = appState.pastDateLabel {
-                        Text(label)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.tertiary)
-                            .padding(.top, 30)
-                            .allowsHitTesting(false)
-                    }
-                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(Color(nsColor: colors.background))

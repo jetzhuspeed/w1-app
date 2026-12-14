@@ -28,11 +28,7 @@ final class DocumentStore {
     }
 
     func createDocument() throws -> WritingDocument {
-        try createDocument(named: DocumentTitleResolver.untitled)
-    }
-
-    func createDocument(named base: String) throws -> WritingDocument {
-        let url = Self.uniqueURL(for: base, in: folderURL)
+        let url = Self.uniqueURL(for: DocumentTitleResolver.untitled, in: folderURL)
         try write("", to: url)
         return WritingDocument(fileURL: url, content: "", lastModified: Date())
     }
