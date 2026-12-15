@@ -122,6 +122,19 @@ final class CaretTextView: NSTextView {
         return true
     }
 
+    override func resetCursorRects() {
+        guard AppState.shared.findVisible, let window else {
+            super.resetCursorRects()
+            return
+        }
+        // The find strip floats over the top whitespace; leaving the I-beam
+        // rect registered there would override the bar's own cursors.
+        let barInWindow = NSRect(x: 0, y: window.frame.height - 62, width: window.frame.width, height: 36)
+        let bar = convert(barInWindow, from: nil)
+        addCursorRect(NSRect(x: 0, y: 0, width: bounds.width, height: max(0, bar.minY)), cursor: .iBeam)
+        addCursorRect(NSRect(x: 0, y: bar.maxY, width: bounds.width, height: max(0, bounds.height - bar.maxY)), cursor: .iBeam)
+    }
+
     override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn: Bool) {
         // Tight typographic box: cap top to descender bottom. The native
         // ascender-to-descender box floats visibly above capital letters.

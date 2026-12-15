@@ -1,6 +1,13 @@
 import SwiftUI
 import AppKit
 
+/// Borderless NSTextField does not install an I-beam cursor rect; add it.
+final class IBeamCursorTextField: NSTextField {
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .iBeam)
+    }
+}
+
 /// AppKit search field so focus and Return/Shift+Return/Escape stay
 /// deterministic; SwiftUI TextField resets firstResponder on binding updates.
 struct FindFieldView: NSViewRepresentable {
@@ -14,7 +21,7 @@ struct FindFieldView: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let container = NSView()
         container.wantsLayer = true
-        let field = NSTextField()
+        let field = IBeamCursorTextField()
         field.isBezeled = false
         field.drawsBackground = false
         field.focusRingType = .none

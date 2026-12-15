@@ -271,6 +271,66 @@ enum DebugSupport {
                     }
                 }
             }
+        case let command where command.hasPrefix("clickfindbutton"):
+            let idx = Int(String(command.dropFirst("clickfindbutton".count)).trimmingCharacters(in: .whitespaces)) ?? 0
+            guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }),
+                  let content = window.contentView else { break }
+            var buttons: [NSButton] = []
+            func walk(_ v: NSView) {
+                if let b = v as? NSButton { buttons.append(b) }
+                v.subviews.forEach(walk)
+            }
+            walk(content)
+            guard idx < buttons.count else { break }
+            let b = buttons[idx]
+            let c = b.convert(NSPoint(x: b.bounds.midX, y: b.bounds.midY), to: nil)
+            let t = ProcessInfo.processInfo.systemUptime
+            if let down = NSEvent.mouseEvent(with: .leftMouseDown, location: c, modifierFlags: [], timestamp: t, windowNumber: window.windowNumber, context: nil, eventNumber: 95, clickCount: 1, pressure: 1),
+               let up = NSEvent.mouseEvent(with: .leftMouseUp, location: c, modifierFlags: [], timestamp: t + 0.08, windowNumber: window.windowNumber, context: nil, eventNumber: 96, clickCount: 1, pressure: 0) {
+                NSApp.postEvent(down, atStart: false)
+                NSApp.postEvent(up, atStart: false)
+            }
+        case "cursorprobe":
+            AppState.shared.openFind()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }),
+                      let content = window.contentView else { return }
+                NSApp.activate(ignoringOtherApps: true)
+                var buttons: [NSButton] = []
+                var fields: [NSTextField] = []
+                func walk(_ v: NSView) {
+                    if let b = v as? NSButton { buttons.append(b) }
+                    if let f = v as? NSTextField { fields.append(f) }
+                    v.subviews.forEach(walk)
+                }
+                walk(content)
+                var report = "buttons=\(buttons.count) fields=\(fields.count)\n"
+                func probe(_ point: NSPoint, _ name: String, _ delay: Double) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        let t = ProcessInfo.processInfo.systemUptime
+                        if let e = NSEvent.mouseEvent(with: .mouseMoved, location: point, modifierFlags: [], timestamp: t, windowNumber: window.windowNumber, context: nil, eventNumber: 90, clickCount: 0, pressure: 0) {
+                            NSApp.postEvent(e, atStart: false)
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                            let cur = NSCursor.current
+                            report += "\(name): hand=\(cur === NSCursor.pointingHand) arrow=\(cur === NSCursor.arrow) ibeam=\(cur === NSCursor.iBeam)\n"
+                            if name == "icon" {
+                                try? report.write(toFile: "/tmp/w1-cursorprobe.txt", atomically: true, encoding: .utf8)
+                            }
+                        }
+                    }
+                }
+                if let b = buttons.first {
+                    let c = b.convert(NSPoint(x: b.bounds.midX, y: b.bounds.midY), to: nil)
+                    probe(c, "button", 0.1)
+                }
+                if let f = fields.first {
+                    let c = f.convert(NSPoint(x: f.bounds.midX, y: f.bounds.midY), to: nil)
+                    probe(c, "field", 0.8)
+                }
+                let barPoint = NSPoint(x: 40, y: window.frame.height - 45)
+                probe(barPoint, "icon", 1.5)
+            }
         case "findopen":
             AppState.shared.openFind()
         case let command where command.hasPrefix("findquery"):

@@ -15,6 +15,7 @@ struct FindBarView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(ink.opacity(0.45))
                 .accessibilityHidden(true)
+                .background(BarCursorShield())
 
             FindFieldView(ink: colors.text, focusedUnderline: colors.text.withAlphaComponent(0.28), selection: colors.selection)
                 .frame(height: 22)
@@ -25,41 +26,121 @@ struct FindBarView: View {
                 .foregroundStyle(ink.opacity(0.5))
                 .fixedSize()
                 .animation(.easeOut(duration: 0.12), value: appState.findCountLabel)
+                .background(BarCursorShield())
 
-            FindIconButton(symbol: "chevron.up", label: "Previous Match", ink: ink, disabled: appState.findMatches.isEmpty) {
+            FindIconButton(symbol: "chevron.up", label: "Previous Match", ink: colors.text, disabled: appState.findMatches.isEmpty) {
                 appState.findPrevious()
             }
-            FindIconButton(symbol: "chevron.down", label: "Next Match", ink: ink, disabled: appState.findMatches.isEmpty) {
+            .frame(width: 18, height: 18)
+            FindIconButton(symbol: "chevron.down", label: "Next Match", ink: colors.text, disabled: appState.findMatches.isEmpty) {
                 appState.findNext()
             }
-            FindIconButton(symbol: "xmark", label: "Close Find", ink: ink) {
+            .frame(width: 18, height: 18)
+            FindIconButton(symbol: "xmark", label: "Close Find", ink: colors.text) {
                 appState.closeFind()
             }
+            .frame(width: 18, height: 18)
         }
         .padding(.vertical, 6)
+        .onAppear {
+            DispatchQueue.main.async {
+                if let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }),
+                   let content = window.contentView {
+                    window.invalidateCursorRects(for: content)
+                }
+            }
+        }
     }
 }
 
-private struct FindIconButton: View {
+/// AppKit button so the pointing-hand cursor rect wins over the text view's
+/// I-beam rect; SwiftUI plain buttons provide no cursor rect at all.
+private struct FindIconButton: NSViewRepresentable {
     let symbol: String
     let label: String
-    let ink: Color
+    let ink: NSColor
     var disabled: Bool = false
     let action: () -> Void
-    @State private var hovered = false
 
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 11, weight: .medium))
-                .frame(width: 18, height: 18)
-                .contentShape(Rectangle())
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+
+    func makeNSView(context: Context) -> NSButton {
+        let button = HandCursorButton()
+        button.isBordered = false
+        button.bezelStyle = .regularSquare
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleProportionallyDown
+        button.target = context.coordinator
+        button.action = #selector(Coordinator.fire)
+        button.setButtonType(.momentaryChange)
+        button.toolTip = label
+        button.setAccessibilityLabel(label)
+        let tracking = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: context.coordinator, userInfo: nil)
+        button.addTrackingArea(tracking)
+        context.coordinator.button = button
+        DispatchQueue.main.async {
+            button.window?.invalidateCursorRects(for: button)
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(ink.opacity(disabled ? 0.22 : (hovered ? 0.9 : 0.55)))
-        .disabled(disabled)
-        .onHover { hovered = $0 }
-        .help(Text(LocalizedStringKey(label)))
-        .accessibilityLabel(Text(LocalizedStringKey(label)))
+        return button
+    }
+
+    func updateNSView(_ button: NSButton, context: Context) {
+        context.coordinator.action = action
+        context.coordinator.disabled = disabled
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+        image?.isTemplate = true
+        button.image = image
+        button.contentTintColor = ink
+        button.isEnabled = !disabled
+        button.alphaValue = disabled ? 0.22 : (context.coordinator.hovered ? 0.9 : 0.55)
+    }
+
+    final class Coordinator: NSObject {
+        var action: () -> Void
+        var disabled = false
+        var hovered = false
+        weak var button: NSButton?
+
+        init(action: @escaping () -> Void) { self.action = action }
+
+        @objc func fire() { action() }
+
+        @objc func mouseEntered(with event: NSEvent) {
+            hovered = true
+            guard let button, !disabled else { return }
+            button.alphaValue = 0.9
+        }
+
+        @objc func mouseExited(with event: NSEvent) {
+            hovered = false
+            guard let button else { return }
+            button.alphaValue = disabled ? 0.22 : 0.55
+        }
+    }
+}
+
+/// Borderless NSButton does not install a pointing-hand cursor rect; add it.
+private final class HandCursorButton: NSButton {
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .pointingHand)
+    }
+}
+
+/// Arrow-cursor shield for the bar's non-interactive regions; the field and
+/// buttons sit above it and keep their own I-beam / pointing-hand rects.
+private struct BarCursorShield: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = ShieldView()
+        DispatchQueue.main.async {
+            view.window?.invalidateCursorRects(for: view)
+        }
+        return view
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class ShieldView: NSView {
+        override func resetCursorRects() {
+            addCursorRect(bounds, cursor: .arrow)
+        }
     }
 }

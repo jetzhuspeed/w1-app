@@ -408,6 +408,7 @@ final class AppState: ObservableObject {
         }
         refreshFindMatches(resetIndex: true)
         EditorCoordinator.current?.startFindFocusGuard()
+        EditorCoordinator.current?.invalidateFindCursorRects()
         // SwiftUI focus alone is unreliable before the window is key; the
         // bridged NSTextField accepts AppKit firstResponder directly.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
@@ -447,6 +448,7 @@ final class AppState: ObservableObject {
         findIndex = 0
         EditorCoordinator.current?.stopFindFocusGuard()
         EditorCoordinator.current?.clearFindHighlights()
+        EditorCoordinator.current?.invalidateFindCursorRects()
         if let scroll = findSavedScroll {
             EditorCoordinator.current?.restoreScroll(scroll)
         }

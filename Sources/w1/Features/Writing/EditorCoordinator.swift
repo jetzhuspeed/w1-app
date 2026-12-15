@@ -142,9 +142,10 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             })
         }
 
-        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { [weak self] event in
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] event in
             MainActor.assumeIsolated {
                 self?.setTrafficLights(hidden: false)
+                self?.updateFindBarCursor(for: event)
             }
             return event
         }
@@ -298,8 +299,11 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         findFocusTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.appState.findVisible,
-                      let window = self.textView.window,
-                      window.firstResponder === self.textView,
+                      let window = self.textView.window else { return }
+                if let content = window.contentView {
+                    window.invalidateCursorRects(for: content)
+                }
+                guard window.firstResponder === self.textView,
                       Date().timeIntervalSince(self.textView.lastBodyInput) > 0.6,
                       let field = self.findFieldInWindow() else { return }
                 window.makeFirstResponder(field)
@@ -332,6 +336,36 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         if let current {
             lm.addTemporaryAttribute(.backgroundColor, value: colors.selection, forCharacterRange: current)
         }
+    }
+
+    /// Cursor rects registered by dynamically installed SwiftUI-hosted AppKit
+    /// views are unreliable; set the cursor explicitly after the window's own
+    /// cursor update has run (next runloop turn).
+    private func updateFindBarCursor(for event: NSEvent) {
+        guard appState.findVisible,
+              let window = textView.window,
+              let content = window.contentView else { return }
+        let point = event.locationInWindow
+        guard var view = content.hitTest(point) else { return }
+        var cursor: NSCursor?
+        while true {
+            let name = String(describing: type(of: view))
+            if name.contains("HandCursorButton") { cursor = .pointingHand; break }
+            if name.contains("IBeamCursorTextField") { cursor = .iBeam; break }
+            if name.contains("ShieldView") { cursor = .arrow; break }
+            if let next = view.superview { view = next } else { break }
+        }
+        if cursor == nil {
+            let barInWindow = NSRect(x: 0, y: window.frame.height - 62, width: window.frame.width, height: 36)
+            if barInWindow.contains(point) { cursor = .arrow }
+        }
+        if let cursor {
+            DispatchQueue.main.async { cursor.set() }
+        }
+    }
+
+    func invalidateFindCursorRects() {
+        textView.window?.invalidateCursorRects(for: textView)
     }
 
     func clearFindHighlights() {
@@ -463,6 +497,9 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         let y = scrollView.contentView.bounds.origin.y
         appState.session.scrollY = y
         refreshTopFade()
+        if appState.findVisible {
+            invalidateFindCursorRects()
+        }
     }
 
     private func refreshTopFade() {
