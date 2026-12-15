@@ -130,6 +130,11 @@ enum DebugSupport {
         case "yourwriting":
             AppState.shared.openYourWriting()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case let command where command.hasPrefix("appearance "):
+            if let mode = AppearanceMode(rawValue: String(command.dropFirst("appearance ".count))) {
+                AppState.shared.setAppearance(mode)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { dumpWindow() }
         case let command where command.hasPrefix("textsize "):
             if let size = Int(command.dropFirst("textsize ".count)) {
                 AppState.shared.setTextSize(size)
