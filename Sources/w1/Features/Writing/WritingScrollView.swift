@@ -17,6 +17,7 @@ final class WritingScrollView: NSScrollView {
     // returns nil for the last line and the area below the document.
     // Route every in-clip click to the document view; NSTextView maps
     // points below the text to the document end, like TextEdit does.
+    // Find-bar clicks are redirected back to the bar in CaretTextView.
     override func hitTest(_ point: NSPoint) -> NSView? {
         if let scroller = verticalScroller,
            !scroller.isHidden,

@@ -114,6 +114,9 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
                       window === self.scrollView.window else { return }
                 window.tabbingMode = .disallowed
                 self.syncDocumentIfNeeded()
+                if let responder = window.firstResponder as? NSView,
+                   responder !== self.textView,
+                   responder.enclosingScrollView === self.scrollView { return }
                 window.makeFirstResponder(self.textView)
             }
         }
@@ -289,7 +292,16 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     func focusEditor() {
         guard let window = textView.window,
               window.firstResponder !== textView else { return }
+        // While the find bar is open, focus belongs to the writer's search;
+        // document clicks still take focus natively through mouseDown.
+        if Self.findBarOpen(in: scrollView) { return }
         window.makeFirstResponder(textView)
+    }
+
+    private static func findBarOpen(in view: NSView?) -> Bool {
+        guard let view else { return false }
+        if let field = view as? NSTextField, !field.isHidden { return true }
+        return view.subviews.contains { findBarOpen(in: $0) }
     }
 
     func syncDocumentIfNeeded() {

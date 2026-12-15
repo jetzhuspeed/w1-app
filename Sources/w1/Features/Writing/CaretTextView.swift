@@ -33,6 +33,7 @@ final class CaretTextView: NSTextView {
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if redirectFindBarClick(event, at: point) { return }
         if event.clickCount == 1,
            event.modifierFlags.intersection([.shift, .command, .option, .control]).isEmpty {
             extendDocumentForClick(at: point)
@@ -88,6 +89,44 @@ final class CaretTextView: NSTextView {
         }
     }
 
+    /// The scroll view routes bar-area clicks to the text view; hand them
+    /// back to the find bar so its field and buttons stay usable.
+    private func redirectFindBarClick(_ event: NSEvent, at point: NSPoint) -> Bool {
+        guard let scroll = enclosingScrollView,
+              let bar = scroll.subviews.first(where: { String(describing: type(of: $0)).contains("TextFinderBar") }),
+              !bar.isHidden else { return false }
+        let inBar = bar.convert(point, from: self)
+        guard bar.bounds.contains(inBar) else { return false }
+        if let control = Self.firstControl(in: bar, containing: inBar) {
+            control.mouseDown(with: event)
+            return true
+        }
+        if let field = Self.firstTextField(in: bar) {
+            window?.makeFirstResponder(field)
+        }
+        return true
+    }
+
+    private static func firstControl(in view: NSView, containing point: NSPoint) -> NSControl? {
+        if let control = view as? NSControl, !(view is NSTextField), !view.isHidden,
+           view.bounds.contains(point) {
+            return control
+        }
+        for sub in view.subviews {
+            let local = sub.convert(point, from: view)
+            if let found = firstControl(in: sub, containing: local) { return found }
+        }
+        return nil
+    }
+
+    private static func firstTextField(in view: NSView) -> NSTextField? {
+        if let field = view as? NSTextField { return field }
+        for sub in view.subviews {
+            if let found = firstTextField(in: sub) { return found }
+        }
+        return nil
+    }
+
     // Clicking the paper whitespace below the last line grows the document
     // with empty paragraphs so the caret can land where the writer clicked.
     @discardableResult
@@ -119,9 +158,16 @@ final class CaretTextView: NSTextView {
         // Tight typographic box: cap top to descender bottom. The native
         // ascender-to-descender box floats visibly above capital letters.
         let ns = string as NSString
-        let at = min(selectedRange().location, max(0, ns.length - 1))
-        let runFont = (textStorage?.attribute(.font, at: at, effectiveRange: nil) as? NSFont)
-            ?? font ?? NSFont.systemFont(ofSize: 19)
+        // Empty storage has no attributes to query; asking raises NSRangeException.
+        let runFont: NSFont
+        if ns.length > 0 {
+            let at = min(selectedRange().location, ns.length - 1)
+            runFont = (textStorage?.attribute(.font, at: at, effectiveRange: nil) as? NSFont)
+                ?? font ?? NSFont.systemFont(ofSize: 19)
+        } else {
+            runFont = (typingAttributes[.font] as? NSFont)
+                ?? font ?? NSFont.systemFont(ofSize: 19)
+        }
         let baseline = rect.origin.y + runFont.ascender
         let caretRect = NSRect(
             x: rect.origin.x,

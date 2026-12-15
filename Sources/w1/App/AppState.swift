@@ -200,7 +200,14 @@ final class AppState: ObservableObject {
 
     /// Called before any page switch / quit: save, or clean up empty pages.
     func leaveCurrentPage() {
-        if session.isDraft { return }
+        if session.isDraft {
+            // A draft with content must survive the switch even inside the
+            // autosave debounce window; only truly empty drafts vanish.
+            if !session.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                autosave.saveNow()
+            }
+            return
+        }
         if session.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let url = session.document.fileURL
             // Never destroy disk content on a session/disk desync: if the
@@ -383,6 +390,31 @@ final class AppState: ObservableObject {
         let item = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
         item.tag = 1 // NSFindPanelActionShowFindPanel
         textView.performFindPanelAction(item)
+        // The bar populates its field a turn after installation; focus once
+        // it exists, retrying once if the field is not ready yet.
+        func focusField() {
+            if let field = Self.findTextField(in: textView.enclosingScrollView) {
+                window.makeFirstResponder(field)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            focusField()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                if let responder = window.firstResponder as? NSView,
+                   responder.enclosingScrollView !== textView.enclosingScrollView {
+                    focusField()
+                }
+            }
+        }
+    }
+
+    private static func findTextField(in view: NSView?) -> NSTextField? {
+        guard let view else { return nil }
+        if let field = view as? NSTextField { return field }
+        for sub in view.subviews {
+            if let found = findTextField(in: sub) { return found }
+        }
+        return nil
     }
 
     private static func findTextView(in view: NSView?) -> NSTextView? {
