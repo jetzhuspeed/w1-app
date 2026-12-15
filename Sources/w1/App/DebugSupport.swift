@@ -145,6 +145,16 @@ enum DebugSupport {
                 AppState.shared.setLineSpacing(preset)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "clickprobe":
+            if let c = EditorCoordinator.current, let tv = c.textView {
+                let y = tv.textContainerInset.height + 10
+                var report = "frameW=\(tv.frame.width) insetW=\(tv.textContainerInset.width)\n"
+                for x in [tv.frame.width - 6, tv.frame.width - 2, tv.textContainerInset.width + 2] {
+                    let idx = tv.characterIndexForInsertion(at: NSPoint(x: x, y: y))
+                    report += "x=\(x) -> index=\(idx)\n"
+                }
+                try? report.write(toFile: "/tmp/w1-click.txt", atomically: true, encoding: .utf8)
+            }
         case "typeq":
             if let tv = editorTextView() {
                 tv.insertText("?", replacementRange: tv.selectedRange())

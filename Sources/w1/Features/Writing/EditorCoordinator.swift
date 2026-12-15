@@ -42,7 +42,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             height: CGFloat.greatestFiniteMagnitude
         )
         textView.textContainer?.lineFragmentPadding = 0
-        textView.textContainerInset = NSSize(width: 0, height: appState.configuration.topInset)
+        textView.textContainerInset = NSSize(width: appState.configuration.clickSlack, height: appState.configuration.topInset)
         textView.smartInsertDeleteEnabled = false
         textView.usesFindBar = true
 
@@ -164,7 +164,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         }
         lastParagraphSignature = -1
         applyParagraphStyles()
-        textView.textContainerInset = NSSize(width: 0, height: configuration.topInset)
+        textView.textContainerInset = NSSize(width: configuration.clickSlack, height: configuration.topInset)
     }
 
     func refreshBottomInset() {
