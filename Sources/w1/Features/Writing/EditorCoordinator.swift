@@ -145,7 +145,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     }
 
     func applyAppearance(colors: EditorColors, configuration: EditorConfiguration) {
-        let key = EditorColorsKey(colors: colors, fontSize: configuration.fontSize, context: appState.scriptContext)
+        let key = EditorColorsKey(colors: colors, fontSize: configuration.fontSize, lineSpacing: configuration.lineSpacing, context: appState.scriptContext)
         guard key != appliedColors else { return }
         appliedColors = key
 
@@ -344,12 +344,14 @@ private struct EditorColorsKey: Equatable {
     let background: String
     let text: String
     let fontSize: CGFloat
+    let lineSpacing: CGFloat
     let context: ScriptContext
 
-    init(colors: EditorColors, fontSize: CGFloat, context: ScriptContext) {
+    init(colors: EditorColors, fontSize: CGFloat, lineSpacing: CGFloat, context: ScriptContext) {
         self.background = colors.background.description
         self.text = colors.text.description
         self.fontSize = fontSize
+        self.lineSpacing = lineSpacing
         self.context = context
     }
 }
