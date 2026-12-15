@@ -49,6 +49,14 @@ struct SidebarView: View {
                 Divider()
             }
 
+            if !appState.folderAccessible {
+                Text("Can't read the writing folder. Choose another in Settings.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+            }
+
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     ForEach(groups, id: \.date) { group in
@@ -72,6 +80,7 @@ struct SidebarView: View {
             }
         }
         .onAppear {
+            appState.refreshPages()
             if appState.searchRequested { searchFocused = true }
         }
         .onChange(of: appState.searchRequested) { requested in

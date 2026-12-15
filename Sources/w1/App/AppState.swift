@@ -16,6 +16,7 @@ final class AppState: ObservableObject {
     @Published var pages: [PageInfo] = []
     @Published var dayStartHour: Int
     @Published var scriptContext: ScriptContext = .latin
+    @Published var folderAccessible = true
     @Published var textSize: Int
     @Published var lineSpacingPreset: LineSpacingPreset
 
@@ -97,6 +98,7 @@ final class AppState: ObservableObject {
     // MARK: - Index
 
     func refreshPages() {
+        folderAccessible = (try? FileManager.default.contentsOfDirectory(atPath: store.folderURL.path)) != nil
         pages = PageLibrary.scan(folderURL: store.folderURL, startHour: dayStartHour)
     }
 
@@ -281,6 +283,7 @@ final class AppState: ObservableObject {
     }
 
     func reactivate() {
+        refreshPages()
         let today = todayLogical
         if today != lastActiveLogicalDate {
             let typingRecently = lastKeystroke.map { Date().timeIntervalSince($0) < 30 } ?? false
@@ -300,12 +303,14 @@ final class AppState: ObservableObject {
     /// Opens the sidebar on the full history list (never a toggle).
     func openYourWriting() {
         AppDelegate.ensureMainWindow()
+        refreshPages()
         searchQuery = ""
         searchRequested = false
         sidebarVisible = true
     }
 
     func toggleSidebar() {
+        refreshPages()
         sidebarVisible.toggle()
         if !sidebarVisible {
             searchQuery = ""
