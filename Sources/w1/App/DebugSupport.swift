@@ -258,6 +258,19 @@ enum DebugSupport {
                     if d == 1.6 { try? report.write(toFile: "/tmp/w1-findfocus.txt", atomically: true, encoding: .utf8) }
                 }
             }
+        case let command where command.hasPrefix("findtype"):
+            let text = String(command.dropFirst("findtype".count)).trimmingCharacters(in: .whitespaces)
+            guard let field = Self.findField(in: NSApp.windows.first(where: { $0.isVisible })?.contentView) as? NSTextField else { break }
+            if let editor = field.currentEditor() as? NSTextView {
+                editor.insertText(text, replacementRange: editor.selectedRange())
+            } else {
+                field.window?.makeFirstResponder(field)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    if let ed = field.currentEditor() as? NSTextView {
+                        ed.insertText(text, replacementRange: ed.selectedRange())
+                    }
+                }
+            }
         case "findopen":
             AppState.shared.openFind()
         case let command where command.hasPrefix("findquery"):

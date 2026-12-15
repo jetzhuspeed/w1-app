@@ -27,5 +27,6 @@ if [ ! -f Resources/AppIcon.icns ]; then
 fi
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
+xattr -cr "$APP" 2>/dev/null
 codesign --force --sign - "$APP" >/dev/null 2>&1
 echo "Built $APP"

@@ -422,6 +422,11 @@ final class AppState: ObservableObject {
         guard findVisible,
               let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }),
               let field = Self.findTextField(in: window.contentView) else { return }
+        // Re-asserting firstResponder on an already-editing field aborts its
+        // field editor and swallows everything after the first character.
+        if window.firstResponder === field || window.firstResponder === field.currentEditor() {
+            return
+        }
         window.makeFirstResponder(field)
     }
 

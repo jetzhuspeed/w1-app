@@ -61,6 +61,9 @@ struct FindFieldView: NSViewRepresentable {
         field.textColor = ink
         field.font = NSFont(descriptor: NSFont.systemFont(ofSize: 16.5).fontDescriptor.withDesign(.serif)!, size: 16.5) ?? NSFont.systemFont(ofSize: 16.5)
         if field.stringValue != appState.findQuery {
+            if let editor = field.currentEditor() as? NSTextView, editor.hasMarkedText() {
+                return // never interrupt IME composition
+            }
             if let editor = field.currentEditor(), field.window?.firstResponder === editor {
                 // Keep the live field editor; replacing stringValue aborts it.
                 editor.string = appState.findQuery
