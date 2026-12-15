@@ -207,6 +207,37 @@ enum DebugSupport {
             (AppLanguage(rawValue: raw) ?? .system).apply()
         case "relaunch":
             AppRelauncher.restart()
+        case let command where command.hasPrefix("caretheight"):
+            let onlyEnglish = command.hasSuffix(" en")
+            let onlyCJK = command.hasSuffix(" zh")
+            if let c = EditorCoordinator.current, let tv = c.textView, let lm = tv.layoutManager, let tc = tv.textContainer {
+                var report = ""
+                for sample in (onlyEnglish ? ["I believe focus is a very in"] : (onlyCJK ? ["中文段落测试句子"] : ["I believe focus is a very in", "中文段落测试句子"])) {
+                    tv.string = ""
+                    tv.insertText(sample, replacementRange: NSRange(location: 0, length: 0))
+                    lm.ensureLayout(for: tc)
+                    tv.setSelectedRange(NSRange(location: (sample as NSString).length, length: 0))
+                    let glyph = lm.glyphIndexForCharacter(at: (sample as NSString).length - 1)
+                    var r = NSRange()
+                    let frag = lm.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &r)
+                    let used = lm.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
+                    let font = (tv.typingAttributes[.font] as? NSFont) ?? tv.font
+                    let style = tv.typingAttributes[.paragraphStyle] as? NSParagraphStyle
+                    report += "sample=\(sample.prefix(6)) context=\(AppState.shared.scriptContext) caret=\(tv.lastCaretRect) fragH=\(frag.height) usedH=\(used.height) font=\(font?.fontName ?? "?") \(font?.pointSize ?? 0) defaultLineH=\(lm.defaultLineHeight(for: font ?? NSFont.systemFont(ofSize: 19))) lineSpacing=\(style?.lineSpacing ?? -1) minH=\(style?.minimumLineHeight ?? -1) maxH=\(style?.maximumLineHeight ?? -1)\n"
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    lm.ensureLayout(for: tc)
+                    let len = (tv.string as NSString).length
+                    let g = lm.glyphIndexForCharacter(at: max(0, len - 1))
+                    var rr = NSRange()
+                    let f2 = lm.lineFragmentRect(forGlyphAt: g, effectiveRange: &rr)
+                    let u2 = lm.lineFragmentUsedRect(forGlyphAt: g, effectiveRange: nil)
+                    let runFont = tv.textStorage?.attribute(.font, at: max(0, len - 1), effectiveRange: nil) as? NSFont
+                    let typeFont = tv.typingAttributes[.font] as? NSFont
+                    report += "after: fragH=\(f2.height) usedH=\(u2.height) runFont=\(runFont?.fontName ?? "?") typeFont=\(typeFont?.fontName ?? "?") caret=\(tv.lastCaretRect)\n"
+                    try? report.write(toFile: "/tmp/w1-caretheight.txt", atomically: true, encoding: .utf8)
+                }
+            }
         case "typeprobe":
             if let c = EditorCoordinator.current, let tv = c.textView {
                 tv.string = "中文段落。\nWhy I created w"

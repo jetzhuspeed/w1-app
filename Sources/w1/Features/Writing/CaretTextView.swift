@@ -116,7 +116,19 @@ final class CaretTextView: NSTextView {
     }
 
     override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn: Bool) {
-        let caretRect = NSRect(x: rect.origin.x, y: rect.origin.y, width: caretWidth, height: rect.height)
+        // Tight typographic box: cap top to descender bottom. The native
+        // ascender-to-descender box floats visibly above capital letters.
+        let ns = string as NSString
+        let at = min(selectedRange().location, max(0, ns.length - 1))
+        let runFont = (textStorage?.attribute(.font, at: at, effectiveRange: nil) as? NSFont)
+            ?? font ?? NSFont.systemFont(ofSize: 19)
+        let baseline = rect.origin.y + runFont.ascender
+        let caretRect = NSRect(
+            x: rect.origin.x,
+            y: baseline - runFont.capHeight,
+            width: caretWidth,
+            height: runFont.capHeight + abs(runFont.descender)
+        )
         if turnedOn { lastCaretRect = caretRect }
         #if DEBUG
         clog("draw rect=\(rect) on=\(turnedOn)")
