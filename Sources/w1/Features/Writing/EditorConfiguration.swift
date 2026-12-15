@@ -171,33 +171,42 @@ extension ScriptContext {
         let ns = text as NSString
         let doc = documentLanguage(text)
         var runs: [(NSRange, String)] = []
+        var runStart = 0
+        var currentLang: String?
         var index = 0
         while index < ns.length {
-            let currentScript = script(of: ns.character(at: index))
-            var end = index + 1
-            while end < ns.length && script(of: ns.character(at: end)) == currentScript { end += 1 }
+            let ch = ns.character(at: index)
+            let sc = script(of: ch)
             var language: String
-            switch currentScript {
+            switch sc {
             case .kana: language = "ja"
             case .hangul: language = "ko"
-            case .han: language = doc == "ja" ? "ja" : (doc == "ko" ? "ko" : "zh-Hans")
+            case .han:
+                // In mixed documents, han belongs to the script it sits with.
+                let before = index > 0 ? script(of: ns.character(at: index - 1)) : .other
+                let after = index + 1 < ns.length ? script(of: ns.character(at: index + 1)) : .other
+                if before == .kana || after == .kana { language = "ja" }
+                else if before == .hangul || after == .hangul { language = "ko" }
+                else { language = doc == "ja" ? "ja" : (doc == "ko" ? "ko" : "zh-Hans") }
             case .arabic: language = "ar"
             case .hebrew: language = "he"
             case .thai: language = "th"
             case .latin: language = "en"
-            case .other: language = doc
+            case .other:
+                // Punctuation/spaces/digits stay in the neighboring run so
+                // CoreText pair kerning (hanzi + punctuation) is not broken
+                // by run boundaries.
+                language = currentLang ?? doc
             }
-            if currentScript == .han {
-                // In mixed documents, han belongs to the script it sits with:
-                // next to kana it is Japanese, next to Hangul Korean.
-                let before = index > 0 ? script(of: ns.character(at: index - 1)) : .other
-                let after = end < ns.length ? script(of: ns.character(at: end)) : .other
-                if before == .kana || after == .kana { language = "ja" }
-                else if before == .hangul || after == .hangul { language = "ko" }
-                else if doc == "zh-Hans" || doc == "en" { language = "zh-Hans" }
+            if let cur = currentLang, cur != language {
+                runs.append((NSRange(location: runStart, length: index - runStart), cur))
+                runStart = index
             }
-            runs.append((NSRange(location: index, length: end - index), language))
-            index = end
+            currentLang = language
+            index += 1
+        }
+        if let cur = currentLang {
+            runs.append((NSRange(location: runStart, length: ns.length - runStart), cur))
         }
         return runs
     }
@@ -238,16 +247,35 @@ struct EditorConfiguration {
     /// tags, so Japanese runs need a Japanese-first cascade or kanji land on
     /// Chinese Songti shapes (han unification).
     func font(for language: String) -> NSFont {
-        let base = NSFont.systemFont(ofSize: fontSize)
-        let descriptor = base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor
+        // New York (system serif) carries CJK punctuation at 1.5em advance,
+        // which reads as an extra space after every comma/period. CJK runs
+        // must therefore use a CJK base font (1em punctuation); the cascade
+        // only covers scripts the base lacks.
+        let baseName: String?
         let names: [String]
         switch language {
-        case "ja": names = ["Hiragino Mincho ProN", "Songti SC", "AppleMyungjo"]
-        case "ko": names = ["AppleMyungjo", "Songti SC", "Hiragino Mincho ProN"]
-        default: names = ["Songti SC", "Songti TC", "Hiragino Mincho ProN", "AppleMyungjo"]
+        case "ja":
+            baseName = "HiraMinProN-W3"
+            names = ["Songti SC", "AppleMyungjo"]
+        case "ko":
+            baseName = "AppleMyungjo"
+            names = ["Songti SC", "Hiragino Mincho ProN"]
+        case "zh-Hans", "zh-Hant", "zh":
+            baseName = language == "zh-Hant" ? "Songti TC" : "Songti SC"
+            names = ["Hiragino Mincho ProN", "AppleMyungjo"]
+        default:
+            baseName = nil
+            names = ["Songti SC", "Songti TC", "Hiragino Mincho ProN", "AppleMyungjo"]
+        }
+        let base: NSFont
+        if let baseName, let named = NSFont(name: baseName, size: fontSize) {
+            base = named
+        } else {
+            let system = NSFont.systemFont(ofSize: fontSize)
+            base = NSFont(descriptor: system.fontDescriptor.withDesign(.serif) ?? system.fontDescriptor, size: fontSize) ?? system
         }
         let cascade = names.map { NSFontDescriptor(fontAttributes: [.name: $0]) }
-        let withFallback = descriptor.addingAttributes([.cascadeList: cascade])
+        let withFallback = base.fontDescriptor.addingAttributes([.cascadeList: cascade])
         return NSFont(descriptor: withFallback, size: fontSize) ?? base
     }
 

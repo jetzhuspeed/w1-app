@@ -145,6 +145,38 @@ enum DebugSupport {
                 AppState.shared.setLineSpacing(preset)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "measure":
+            let config = AppState.shared.configuration
+            let sample = "屋子还睡着。我在闹钟之前醒来，躺了一会儿"
+            var report = ""
+            let bare = NSAttributedString(string: sample, attributes: [.font: config.font])
+            let styled = NSMutableAttributedString(string: sample, attributes: [
+                .font: config.font,
+                .paragraphStyle: config.paragraphStyle(for: .cjk)
+            ])
+            styled.addAttribute(ScriptContext.languageKey, value: "zh-Hans", range: NSRange(location: 0, length: sample.count))
+            let plainSongti = NSAttributedString(string: sample, attributes: [.font: NSFont(name: "Songti SC", size: 19) ?? config.font])
+            let serifNoCascade = NSAttributedString(string: sample, attributes: [.font: NSFont(descriptor: NSFont.systemFont(ofSize: 19).fontDescriptor.withDesign(.serif) ?? NSFont.systemFont(ofSize: 19).fontDescriptor, size: 19) ?? config.font])
+            for (name, attr) in [("bare", bare), ("styled", styled), ("plainSongti", plainSongti), ("serifNoCascade", serifNoCascade)] {
+                let line = CTLineCreateWithAttributedString(attr)
+                report += "\(name) width=\(CTLineGetTypographicBounds(line, nil, nil, nil))\n"
+                let runs = CTLineGetGlyphRuns(line) as NSArray
+                for case let run as CTRun in runs {
+                    let r = CTRunGetStringRange(run)
+                    var advances = [CGSize](repeating: .zero, count: r.length)
+                    CTRunGetAdvances(run, CFRange(location: 0, length: r.length), &advances)
+                    let sub = (sample as NSString).substring(with: NSRange(location: r.location, length: r.length))
+                    report += "  run[\(sub)] advances=\(advances.map { String(format: "%.1f", $0.width) })\n"
+                }
+            }
+            try? report.write(toFile: "/tmp/w1-measure.txt", atomically: true, encoding: .utf8)
+        case "plainattrs":
+            if let c = EditorCoordinator.current {
+                let colors = EditorColors.resolve(for: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .dark : .light)
+                let attrs = AppState.shared.configuration.typingAttributes(colors: colors, context: AppState.shared.scriptContext)
+                c.textView.textStorage?.setAttributes(attrs, range: NSRange(location: 0, length: c.textView.string.count))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { dumpWindow() }
         case "audit":
             let findings = MultilingualAudit.run()
             let report = MultilingualAudit.report(findings)
