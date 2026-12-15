@@ -398,7 +398,11 @@ final class AppState: ObservableObject {
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            EditorCoordinator.current?.styleFindBar(colors: EditorColors.resolve(for: self.appearance.colorScheme))
             focusField()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                EditorCoordinator.current?.styleFindBar(colors: EditorColors.resolve(for: self.appearance.colorScheme), force: true)
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 if let responder = window.firstResponder as? NSView,
                    responder.enclosingScrollView !== textView.enclosingScrollView {

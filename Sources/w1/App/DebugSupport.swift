@@ -232,6 +232,16 @@ enum DebugSupport {
                 tv.insertText("loss probe Q", replacementRange: tv.selectedRange())
             }
             AppRelauncher.restart()
+        case "findshot":
+            AppState.shared.showFindBar()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                if let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView),
+                   let field = Self.findField(in: tv.enclosingScrollView) as? NSTextField {
+                    field.stringValue = "蛋蛋"
+                }
+                EditorCoordinator.current?.styleFindBar(colors: EditorColors.resolve(for: AppState.shared.appearance.colorScheme), force: true)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
+            }
         case "qa-findbar":
             AppState.shared.showFindBar()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
@@ -239,7 +249,7 @@ enum DebugSupport {
                       let window = tv.window else { return }
                 var report = "afterShow responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") findBarVisible=\(Self.findBarOpen(tv))\n"
                 if let field = Self.findField(in: tv.enclosingScrollView) as? NSTextField {
-                    field.stringValue = "line"
+                    field.stringValue = "focus"
                     let center = NSPoint(x: field.bounds.midX, y: field.bounds.midY)
                     let inWin = field.convert(center, to: nil)
                     let t = ProcessInfo.processInfo.systemUptime

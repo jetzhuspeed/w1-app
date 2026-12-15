@@ -339,3 +339,14 @@ struct EditorConfiguration {
         ]
     }
 }
+extension NSImage {
+    func tinted(with color: NSColor) -> NSImage {
+        let image = self.copy() as? NSImage ?? self
+        image.lockFocus()
+        color.set()
+        NSRect(origin: .zero, size: image.size).fill(using: .sourceAtop)
+        image.unlockFocus()
+        image.isTemplate = false
+        return image
+    }
+}
