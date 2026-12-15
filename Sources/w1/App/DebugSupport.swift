@@ -171,6 +171,21 @@ enum DebugSupport {
                 report += "\(w.title) | vis=\(w.isVisible) | titled=\(w.styleMask.contains(.titled)) | h=\(w.frame.height) | key=\(w.isKeyWindow)\n"
             }
             try? report.write(toFile: "/tmp/w1-wins.txt", atomically: true, encoding: .utf8)
+        case "settingshot":
+            NSApp.activate(ignoringOtherApps: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                if let window = NSApp.windows.first(where: { $0.isVisible && $0.title != "w.1" && $0.styleMask.contains(.titled) }),
+                   let view = window.contentView,
+                   let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: rep)
+                    if let data = rep.representation(using: .png, properties: [:]) {
+                        try? data.write(to: URL(fileURLWithPath: "/tmp/w1-settings.png"))
+                    }
+                }
+            }
         case "helpmenu":
             if let help = NSApp.mainMenu?.items.first(where: { $0.title == "Help" })?.submenu,
                help.items.count > 0 {

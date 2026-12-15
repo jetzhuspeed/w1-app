@@ -20,7 +20,7 @@ struct SettingsView: View {
                 set: { appState.setTextSize($0) }
             )) {
                 ForEach([17, 19, 21, 23], id: \.self) { size in
-                    Text("\(size) pt").tag(size)
+                    Text(Self.sizeLabel(size)).tag(size)
                 }
             }
 
@@ -61,6 +61,16 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    static func sizeLabel(_ size: Int) -> String {
+        switch size {
+        case 17: return "Small"
+        case 19: return "Default"
+        case 21: return "Large"
+        case 23: return "Extra Large"
+        default: return "\(size) pt"
+        }
     }
 
     private func chooseFolder() {
