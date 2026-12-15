@@ -100,6 +100,37 @@ enum ScriptContext {
         0.9 * lineHeight(fontSize, lineSpacing: lineSpacing)
     }
 
+    /// Punctuation aid context is the paragraph being typed, not the whole
+    /// document: an English sentence inside a CJK page keeps ASCII points.
+    /// Empty paragraphs inherit the nearest non-empty preceding paragraph.
+    static func wantsFullwidthPunctuation(in text: NSString, at location: Int) -> Bool {
+        var end = location
+        while true {
+            let found = text.range(of: "\n", options: .backwards, range: NSRange(location: 0, length: end))
+            let start = found.location == NSNotFound ? 0 : found.location + 1
+            if end > start {
+                return containsCJK(text, NSRange(location: start, length: end - start))
+            }
+            guard start > 0 else { return false }
+            end = start - 1
+        }
+    }
+
+    private static func containsCJK(_ text: NSString, _ range: NSRange) -> Bool {
+        guard range.length > 0 else { return false }
+        for i in range.location..<NSMaxRange(range) {
+            switch text.character(at: i) {
+            case 0x4E00...0x9FFF, 0x3400...0x4DBF, 0x3040...0x30FF,
+                 0xAC00...0xD7AF, 0x1100...0x11FF, 0x3130...0x318F,
+                 0x3000...0x303F, 0xFF00...0xFFEF:
+                return true
+            default:
+                break
+            }
+        }
+        return false
+    }
+
     static func detect(_ text: String, systemIsCJK: Bool) -> ScriptContext {
         var cjk = 0
         var latin = 0

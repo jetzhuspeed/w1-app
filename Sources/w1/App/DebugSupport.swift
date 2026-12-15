@@ -207,6 +207,28 @@ enum DebugSupport {
             (AppLanguage(rawValue: raw) ?? .system).apply()
         case "relaunch":
             AppRelauncher.restart()
+        case "typeprobe":
+            if let c = EditorCoordinator.current, let tv = c.textView {
+                tv.string = "中文段落。\nWhy I created w"
+                var report = ""
+                tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+                tv.insertText(".", replacementRange: tv.selectedRange())
+                report += "englishTail=\((tv.string as NSString).substring(from: (tv.string as NSString).length - 1))\n"
+                tv.setSelectedRange(NSRange(location: 5, length: 0))
+                tv.insertText(".", replacementRange: tv.selectedRange())
+                report += "cjkTail=\((tv.string as NSString).substring(with: NSRange(location: 5, length: 1)))\n"
+                tv.string = "中文段落。\n\n"
+                tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+                tv.insertText(".", replacementRange: tv.selectedRange())
+                report += "emptyParaAfterCJK=\((tv.string as NSString).substring(from: (tv.string as NSString).length - 1))\n"
+                tv.string = "中文段落。\nWhy I created w"
+                tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(".", forType: .string)
+                tv.paste(nil)
+                report += "pasted=\((tv.string as NSString).substring(from: (tv.string as NSString).length - 1))\n"
+                try? report.write(toFile: "/tmp/w1-typeprobe.txt", atomically: true, encoding: .utf8)
+            }
         case "helpurl":
             let lang = Bundle.main.preferredLocalizations.first ?? "en"
             let a = Bundle.main.url(forResource: "HELP", withExtension: "md", subdirectory: nil, localization: lang)

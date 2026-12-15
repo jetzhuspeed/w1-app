@@ -4,6 +4,25 @@ final class CaretTextView: NSTextView {
     var caretWidth: CGFloat = 2
     var caretColor: NSColor = .textColor
     private(set) var lastCaretRect: NSRect = .zero
+    private(set) var isPastingVerbatim = false
+
+    override func paste(_ sender: Any?) {
+        isPastingVerbatim = true
+        super.paste(sender)
+        isPastingVerbatim = false
+    }
+
+    override func pasteAsPlainText(_ sender: Any?) {
+        isPastingVerbatim = true
+        super.pasteAsPlainText(sender)
+        isPastingVerbatim = false
+    }
+
+    override func pasteAsRichText(_ sender: Any?) {
+        isPastingVerbatim = true
+        super.pasteAsRichText(sender)
+        isPastingVerbatim = false
+    }
     #if DEBUG
     static var caretLog: [String] = []
     private func clog(_ msg: String) {

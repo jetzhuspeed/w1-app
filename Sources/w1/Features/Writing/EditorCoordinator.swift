@@ -302,6 +302,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     func textDidChange(_ notification: Notification) {
         appState.noteKeystroke()
         appState.session.updateText(textView.string)
+        appState.updateScriptContext()
         appState.autosave.textDidChange()
         setTrafficLights(hidden: true)
         NSCursor.setHiddenUntilMouseMoves(true)
@@ -316,10 +317,11 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     ]
 
     func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
-        guard appState.scriptContext == .cjk,
+        guard (textView as? CaretTextView)?.isPastingVerbatim != true,
               let replacement = replacementString,
               replacement.count == 1,
-              let mapped = Self.fullwidthPunctuation[replacement]
+              let mapped = Self.fullwidthPunctuation[replacement],
+              ScriptContext.wantsFullwidthPunctuation(in: textView.string as NSString, at: affectedCharRange.location)
         else { return true }
         textView.insertText(mapped, replacementRange: affectedCharRange)
         return false
