@@ -65,7 +65,7 @@ private struct FindIconButton: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(action: action) }
 
     func makeNSView(context: Context) -> NSButton {
-        let button = HandCursorButton()
+        let button = ArrowCursorButton()
         button.isBordered = false
         button.bezelStyle = .regularSquare
         button.imagePosition = .imageOnly
@@ -119,10 +119,11 @@ private struct FindIconButton: NSViewRepresentable {
     }
 }
 
-/// Borderless NSButton does not install a pointing-hand cursor rect; add it.
-private final class HandCursorButton: NSButton {
+/// Match the system default arrow over bar controls; borderless NSButton
+/// installs no cursor rect of its own.
+private final class ArrowCursorButton: NSButton {
     override func resetCursorRects() {
-        addCursorRect(bounds, cursor: .pointingHand)
+        addCursorRect(bounds, cursor: .arrow)
     }
 }
 

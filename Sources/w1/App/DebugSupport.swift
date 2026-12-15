@@ -322,14 +322,15 @@ enum DebugSupport {
                 }
                 if let b = buttons.first {
                     let c = b.convert(NSPoint(x: b.bounds.midX, y: b.bounds.midY), to: nil)
-                    probe(c, "button", 0.1)
+                    probe(c, "button", 1.6)
                 }
                 if let f = fields.first {
                     let c = f.convert(NSPoint(x: f.bounds.midX, y: f.bounds.midY), to: nil)
-                    probe(c, "field", 0.8)
+                    report += "fieldFrame=\(f.frame) hit=\(String(describing: type(of: content.hitTest(c))))\n"
+                    probe(c, "field", 2.4)
                 }
                 let barPoint = NSPoint(x: 40, y: window.frame.height - 45)
-                probe(barPoint, "icon", 1.5)
+                probe(barPoint, "icon", 3.2)
             }
         case "findopen":
             AppState.shared.openFind()

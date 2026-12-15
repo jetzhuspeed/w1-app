@@ -145,7 +145,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] event in
             MainActor.assumeIsolated {
                 self?.setTrafficLights(hidden: false)
-                self?.updateFindBarCursor(for: event)
             }
             return event
         }
@@ -341,29 +340,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     /// Cursor rects registered by dynamically installed SwiftUI-hosted AppKit
     /// views are unreliable; set the cursor explicitly after the window's own
     /// cursor update has run (next runloop turn).
-    private func updateFindBarCursor(for event: NSEvent) {
-        guard appState.findVisible,
-              let window = textView.window,
-              let content = window.contentView else { return }
-        let point = event.locationInWindow
-        guard var view = content.hitTest(point) else { return }
-        var cursor: NSCursor?
-        while true {
-            let name = String(describing: type(of: view))
-            if name.contains("HandCursorButton") { cursor = .pointingHand; break }
-            if name.contains("IBeamCursorTextField") { cursor = .iBeam; break }
-            if name.contains("ShieldView") { cursor = .arrow; break }
-            if let next = view.superview { view = next } else { break }
-        }
-        if cursor == nil {
-            let barInWindow = NSRect(x: 0, y: window.frame.height - 62, width: window.frame.width, height: 36)
-            if barInWindow.contains(point) { cursor = .arrow }
-        }
-        if let cursor {
-            DispatchQueue.main.async { cursor.set() }
-        }
-    }
-
     func invalidateFindCursorRects() {
         textView.window?.invalidateCursorRects(for: textView)
     }
