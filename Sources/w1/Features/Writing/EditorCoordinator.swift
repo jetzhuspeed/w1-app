@@ -198,9 +198,25 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         let context = appState.scriptContext
         storage.addAttribute(.paragraphStyle, value: appState.configuration.paragraphStyle(for: context), range: full)
         ns.enumerateSubstrings(in: full, options: .byParagraphs) { sub, range, _, _ in
-            guard let sub, sub.hasPrefix("> ") else { return }
-            storage.addAttribute(.paragraphStyle, value: self.appState.configuration.paragraphStyle(for: context, quote: true), range: range)
+            guard let sub else { return }
+            if sub.hasPrefix("> ") {
+                storage.addAttribute(.paragraphStyle, value: self.appState.configuration.paragraphStyle(for: context, quote: true), range: range)
+            } else if ScriptContext.isRTL(sub) {
+                let rtl = NSMutableParagraphStyle()
+                rtl.lineSpacing = self.appState.configuration.lineSpacing
+                rtl.paragraphSpacing = context.paragraphSpacing
+                rtl.lineBreakStrategy = .pushOut
+                rtl.alignment = .natural
+                storage.addAttribute(.paragraphStyle, value: rtl, range: range)
+            }
         }
+        let docLanguage = ScriptContext.documentLanguage(textView.string)
+        for run in ScriptContext.languageRuns(for: textView.string) {
+            storage.addAttribute(ScriptContext.languageKey, value: run.language, range: run.range)
+            storage.addAttribute(.font, value: appState.configuration.font(for: run.language), range: run.range)
+        }
+        textView.typingAttributes[ScriptContext.languageKey] = docLanguage
+        textView.typingAttributes[.font] = appState.configuration.font(for: docLanguage)
     }
 
     func showFindBar() {

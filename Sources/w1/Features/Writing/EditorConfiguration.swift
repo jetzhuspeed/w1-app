@@ -93,6 +93,91 @@ enum ScriptContext {
     }
 }
 
+enum TextScript: String {
+    case han, kana, hangul, latin, arabic, hebrew, thai, other
+}
+
+extension ScriptContext {
+    static let languageKey = NSAttributedString.Key(rawValue: kCTLanguageAttributeName as String)
+
+    static func script(of ch: UInt16) -> TextScript {
+        switch ch {
+        case 0x3040...0x30FF: return .kana
+        case 0xAC00...0xD7AF, 0x1100...0x11FF, 0x3130...0x318F: return .hangul
+        case 0x4E00...0x9FFF, 0x3400...0x4DBF: return .han
+        case 0x0600...0x06FF, 0x0750...0x077F, 0xFB50...0xFDFF, 0xFE70...0xFEFF: return .arabic
+        case 0x0590...0x05FF, 0xFB1D...0xFB4F: return .hebrew
+        case 0x0E00...0x0E7F: return .thai
+        case 0x41...0x5A, 0x61...0x7A, 0xC0...0x24F: return .latin
+        default: return .other
+        }
+    }
+
+    static func isRTL(_ text: String) -> Bool {
+        for ch in text.utf16 {
+            let script = script(of: ch)
+            if script == .arabic || script == .hebrew { return true }
+            if script != .other { return false }
+        }
+        return false
+    }
+
+    /// Document language from script evidence: kana implies Japanese,
+    /// Hangul implies Korean, Han alone defaults to Chinese.
+    static func documentLanguage(_ text: String) -> String {
+        var hasKana = false, hasHangul = false, hasHan = false
+        for ch in text.utf16 {
+            switch script(of: ch) {
+            case .kana: hasKana = true
+            case .hangul: hasHangul = true
+            case .han: hasHan = true
+            default: break
+            }
+        }
+        if hasKana { return "ja" }
+        if hasHangul { return "ko" }
+        if hasHan { return "zh-Hans" }
+        return "en"
+    }
+
+    /// Per-run language tags so CoreText picks script-correct fonts
+    /// (Japanese kanji must not land on Chinese Songti shapes).
+    static func languageRuns(for text: String) -> [(range: NSRange, language: String)] {
+        let ns = text as NSString
+        let doc = documentLanguage(text)
+        var runs: [(NSRange, String)] = []
+        var index = 0
+        while index < ns.length {
+            let currentScript = script(of: ns.character(at: index))
+            var end = index + 1
+            while end < ns.length && script(of: ns.character(at: end)) == currentScript { end += 1 }
+            var language: String
+            switch currentScript {
+            case .kana: language = "ja"
+            case .hangul: language = "ko"
+            case .han: language = doc == "ja" ? "ja" : (doc == "ko" ? "ko" : "zh-Hans")
+            case .arabic: language = "ar"
+            case .hebrew: language = "he"
+            case .thai: language = "th"
+            case .latin: language = "en"
+            case .other: language = doc
+            }
+            if currentScript == .han {
+                // In mixed documents, han belongs to the script it sits with:
+                // next to kana it is Japanese, next to Hangul Korean.
+                let before = index > 0 ? script(of: ns.character(at: index - 1)) : .other
+                let after = end < ns.length ? script(of: ns.character(at: end)) : .other
+                if before == .kana || after == .kana { language = "ja" }
+                else if before == .hangul || after == .hangul { language = "ko" }
+                else if doc == "zh-Hans" || doc == "en" { language = "zh-Hans" }
+            }
+            runs.append((NSRange(location: index, length: end - index), language))
+            index = end
+        }
+        return runs
+    }
+}
+
 struct EditorConfiguration {
     let fontSize: CGFloat = 19
     let minimumMargin: CGFloat = 48
@@ -111,11 +196,22 @@ struct EditorConfiguration {
     }
 
     var font: NSFont {
+        font(for: "zh-Hans")
+    }
+
+    /// Per-language cascade order: an explicit cascade list outranks language
+    /// tags, so Japanese runs need a Japanese-first cascade or kanji land on
+    /// Chinese Songti shapes (han unification).
+    func font(for language: String) -> NSFont {
         let base = NSFont.systemFont(ofSize: fontSize)
         let descriptor = base.fontDescriptor.withDesign(.serif) ?? base.fontDescriptor
-        let cascade = [
-            "Songti SC", "Songti TC", "Hiragino Mincho ProN", "AppleMyungjo"
-        ].map { NSFontDescriptor(fontAttributes: [.name: $0]) }
+        let names: [String]
+        switch language {
+        case "ja": names = ["Hiragino Mincho ProN", "Songti SC", "AppleMyungjo"]
+        case "ko": names = ["AppleMyungjo", "Songti SC", "Hiragino Mincho ProN"]
+        default: names = ["Songti SC", "Songti TC", "Hiragino Mincho ProN", "AppleMyungjo"]
+        }
+        let cascade = names.map { NSFontDescriptor(fontAttributes: [.name: $0]) }
         let withFallback = descriptor.addingAttributes([.cascadeList: cascade])
         return NSFont(descriptor: withFallback, size: fontSize) ?? base
     }

@@ -130,6 +130,10 @@ enum DebugSupport {
         case "yourwriting":
             AppState.shared.openYourWriting()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "audit":
+            let findings = MultilingualAudit.run()
+            let report = MultilingualAudit.report(findings)
+            try? report.write(toFile: "/tmp/w1-audit.md", atomically: true, encoding: .utf8)
         case "desync":
             AppState.shared.session.updateText("")
         case "hide":
