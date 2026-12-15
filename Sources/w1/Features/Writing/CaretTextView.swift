@@ -4,6 +4,13 @@ final class CaretTextView: NSTextView {
     var caretWidth: CGFloat = 2
     var caretColor: NSColor = .textColor
     private(set) var lastCaretRect: NSRect = .zero
+    #if DEBUG
+    static var caretLog: [String] = []
+    private func clog(_ msg: String) {
+        Self.caretLog.append(msg)
+        if Self.caretLog.count > 400 { Self.caretLog.removeFirst(Self.caretLog.count - 400) }
+    }
+    #endif
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
@@ -11,9 +18,26 @@ final class CaretTextView: NSTextView {
            event.modifierFlags.intersection([.shift, .command, .option, .control]).isEmpty {
             extendDocumentForClick(at: point)
         }
+        #if DEBUG
+        clog("down enter loc=\(selectedRange().location) aff=\(selectionAffinity.rawValue)")
+        #endif
         super.mouseDown(with: event)
+        #if DEBUG
+        clog("down after super loc=\(selectedRange().location) aff=\(selectionAffinity.rawValue)")
+        #endif
         applyTrailingClickAffinity(at: point)
+        #if DEBUG
+        clog("down after affinity loc=\(selectedRange().location) aff=\(selectionAffinity.rawValue)")
+        #endif
     }
+
+    #if DEBUG
+    override func mouseUp(with event: NSEvent) {
+        clog("up enter loc=\(selectedRange().location) aff=\(selectionAffinity.rawValue)")
+        super.mouseUp(with: event)
+        clog("up after super loc=\(selectedRange().location) aff=\(selectionAffinity.rawValue)")
+    }
+    #endif
 
     // A soft-wrapped line has no distinct "end" position: the index after
     // its last glyph is also the next line's start, so a trailing click
@@ -39,6 +63,9 @@ final class CaretTextView: NSTextView {
         // aimed at the next line's start downstream.
         if containerPoint.y >= prevRect.minY, containerPoint.y < prevRect.maxY {
             setSelectedRange(selectedRange(), affinity: .upstream, stillSelecting: false)
+            #if DEBUG
+            clog("affinity set upstream loc=\(idx)")
+            #endif
         }
     }
 
@@ -72,6 +99,9 @@ final class CaretTextView: NSTextView {
     override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn: Bool) {
         let caretRect = NSRect(x: rect.origin.x, y: rect.origin.y, width: caretWidth, height: rect.height)
         if turnedOn { lastCaretRect = caretRect }
+        #if DEBUG
+        clog("draw rect=\(rect) on=\(turnedOn)")
+        #endif
         if turnedOn {
             caretColor.setFill()
         } else {

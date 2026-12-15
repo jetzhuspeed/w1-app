@@ -202,6 +202,49 @@ enum DebugSupport {
                     }
                 }
             }
+        case "caretlog":
+            let log = CaretTextView.caretLog.joined(separator: "\n") + "\n"
+            try? log.write(toFile: "/tmp/w1-caretlog.txt", atomically: true, encoding: .utf8)
+        case "realevent":
+            if let c = EditorCoordinator.current, let tv = c.textView, let lm = tv.layoutManager, let tc = tv.textContainer, let window = tv.window {
+                lm.ensureLayout(for: tc)
+                let ns = tv.string as NSString
+                var glyph = 0
+                var usedRect = NSRect.zero
+                var fragRect = NSRect.zero
+                var found = false
+                while glyph < lm.numberOfGlyphs {
+                    var range = NSRange()
+                    fragRect = lm.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &range)
+                    let chars = lm.characterRange(forGlyphRange: range, actualGlyphRange: nil)
+                    let lastChar = chars.location + chars.length - 1
+                    if lastChar < ns.length - 1 && ns.character(at: lastChar) != 10 {
+                        usedRect = lm.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
+                        found = true
+                        break
+                    }
+                    glyph = NSMaxRange(range)
+                }
+                if found {
+                    CaretTextView.caretLog.removeAll()
+                    window.makeKeyAndOrderFront(nil)
+                    NSApp.activate(ignoringOtherApps: true)
+                    let point = NSPoint(x: usedRect.maxX + tv.textContainerInset.width - 5,
+                                        y: fragRect.midY + tv.textContainerInset.height)
+                    let inWindow = tv.convert(point, to: nil)
+                    let t = ProcessInfo.processInfo.systemUptime
+                    let down = NSEvent.mouseEvent(with: .leftMouseDown, location: inWindow, modifierFlags: [], timestamp: t, windowNumber: window.windowNumber, context: nil, eventNumber: 10, clickCount: 1, pressure: 1)
+                    let up = NSEvent.mouseEvent(with: .leftMouseUp, location: inWindow, modifierFlags: [], timestamp: t + 0.1, windowNumber: window.windowNumber, context: nil, eventNumber: 11, clickCount: 1, pressure: 0)
+                    if let down, let up {
+                        NSApp.postEvent(down, atStart: false)
+                        NSApp.postEvent(up, atStart: false)
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        let report = "loc=\(tv.selectedRange().location) aff=\(tv.selectionAffinity.rawValue) caretRect=\(tv.lastCaretRect)\n" + CaretTextView.caretLog.joined(separator: "\n") + "\n"
+                        try? report.write(toFile: "/tmp/w1-realevent.txt", atomically: true, encoding: .utf8)
+                    }
+                }
+            }
         case "clickprobe":
             if let c = EditorCoordinator.current, let tv = c.textView {
                 let y = tv.textContainerInset.height + 10

@@ -217,7 +217,7 @@ struct EditorConfiguration {
     let spacingFactor: CGFloat
     let minimumMargin: CGFloat = 48
     /// Click slack beyond the text column so a full line's end is clickable.
-    let clickSlack: CGFloat = 12
+    let caretOverflow: CGFloat = 4
     let topInset: CGFloat = 88
     let cursorWidth: CGFloat = 2
 

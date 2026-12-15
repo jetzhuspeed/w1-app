@@ -11,6 +11,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     private var appliedColors: EditorColorsKey?
     private var scrollObserver: NSObjectProtocol?
     private var frameObserver: NSObjectProtocol?
+    private var geometryObserver: NSObjectProtocol?
     private var windowObserver: NSObjectProtocol?
     private var fullscreenObservers: [NSObjectProtocol] = []
     private var mouseMonitor: Any?
@@ -42,7 +43,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             height: CGFloat.greatestFiniteMagnitude
         )
         textView.textContainer?.lineFragmentPadding = 0
-        textView.textContainerInset = NSSize(width: appState.configuration.clickSlack, height: appState.configuration.topInset)
+        textView.textContainerInset = NSSize(width: 0, height: appState.configuration.topInset)
         textView.smartInsertDeleteEnabled = false
         textView.usesFindBar = true
 
@@ -71,6 +72,16 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
 
         self.textView = textView
         self.scrollView = scrollView
+        applyContainerGeometry()
+        geometryObserver = NotificationCenter.default.addObserver(
+            forName: NSView.frameDidChangeNotification,
+            object: scrollView.contentView,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.applyContainerGeometry()
+            }
+        }
 
         scrollObserver = NotificationCenter.default.addObserver(
             forName: NSView.boundsDidChangeNotification,
@@ -144,6 +155,26 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         return scrollView
     }
 
+    /// The editor spans the whole window so any click lands in the text
+    /// view; the container is centered and padded so the caret at a full
+    /// line's end is not clipped by the container edge.
+    func applyContainerGeometry() {
+        guard let textView, let scrollView else { return }
+        let config = appState.configuration
+        let width = scrollView.contentView.bounds.width
+        guard width > 0 else { return }
+        let column = min(
+            appState.scriptContext.columnWidth(config.fontSize),
+            max(280, width - config.minimumMargin * 2)
+        )
+        let overflow = config.caretOverflow
+        textView.textContainer?.lineFragmentPadding = overflow
+        textView.textContainerInset = NSSize(
+            width: max(0, (width - column) / 2 - overflow),
+            height: config.topInset
+        )
+    }
+
     func applyAppearance(colors: EditorColors, configuration: EditorConfiguration) {
         let key = EditorColorsKey(colors: colors, fontSize: configuration.fontSize, lineSpacing: configuration.lineSpacing, context: appState.scriptContext)
         guard key != appliedColors else { return }
@@ -164,7 +195,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         }
         lastParagraphSignature = -1
         applyParagraphStyles()
-        textView.textContainerInset = NSSize(width: configuration.clickSlack, height: configuration.topInset)
+        applyContainerGeometry()
     }
 
     func refreshBottomInset() {
