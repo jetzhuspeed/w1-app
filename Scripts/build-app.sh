@@ -13,6 +13,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/w1"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp HELP.md "$APP/Contents/Resources/HELP.md"
+mkdir -p "$APP/Contents/Resources/en.lproj" "$APP/Contents/Resources/zh-Hans.lproj"
+cp HELP.md "$APP/Contents/Resources/en.lproj/HELP.md"
+cp Resources/Localizations/zh-Hans.lproj/Localizable.strings "$APP/Contents/Resources/zh-Hans.lproj/Localizable.strings"
+cp Resources/Localizations/zh-Hans.lproj/HELP.md "$APP/Contents/Resources/zh-Hans.lproj/HELP.md"
 
 if [ ! -f Resources/AppIcon.icns ]; then
   ./Scripts/make-icon.sh

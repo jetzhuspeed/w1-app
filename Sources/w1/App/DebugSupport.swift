@@ -202,6 +202,20 @@ enum DebugSupport {
                     }
                 }
             }
+        case let command where command.hasPrefix("applylang"):
+            let raw = command.dropFirst("applylang".count).trimmingCharacters(in: .whitespaces)
+            (AppLanguage(rawValue: raw) ?? .system).apply()
+        case "relaunch":
+            AppRelauncher.restart()
+        case "helpurl":
+            let lang = Bundle.main.preferredLocalizations.first ?? "en"
+            let a = Bundle.main.url(forResource: "HELP", withExtension: "md", subdirectory: nil, localization: lang)
+            let b = Bundle.main.url(forResource: "HELP", withExtension: "md")
+            let report = "lang=\(lang) localized=\(String(describing: a?.path)) plain=\(String(describing: b?.path))\n"
+            try? report.write(toFile: "/tmp/w1-helpurl.txt", atomically: true, encoding: .utf8)
+        case "langstate":
+            let report = "stored=\(AppLanguage.stored.rawValue) running=\(AppLanguage.running.rawValue) effective=\(AppLanguage.effective.rawValue) needsRestart=\(AppLanguage.needsRestart) preferred=\(Bundle.main.preferredLocalizations)\n"
+            try? report.write(toFile: "/tmp/w1-langstate.txt", atomically: true, encoding: .utf8)
         case "caretlog":
             let log = CaretTextView.caretLog.joined(separator: "\n") + "\n"
             try? log.write(toFile: "/tmp/w1-caretlog.txt", atomically: true, encoding: .utf8)
@@ -349,10 +363,13 @@ enum DebugSupport {
         case "settingshot":
             NSApp.activate(ignoringOtherApps: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                if let submenu = NSApp.mainMenu?.items.first?.submenu,
+                   let index = submenu.items.firstIndex(where: { $0.keyEquivalent == "," }) {
+                    submenu.performActionForItem(at: index)
+                }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                if let window = NSApp.windows.first(where: { $0.isVisible && $0.title != "w.1" && $0.styleMask.contains(.titled) }),
+                if let window = NSApp.windows.first(where: { $0.isVisible && ($0.title.contains("Settings") || $0.title.contains("设置") || ($0.identifier?.rawValue.contains("Settings") ?? false)) }),
                    let view = window.contentView,
                    let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
                     view.cacheDisplay(in: view.bounds, to: rep)
@@ -362,12 +379,11 @@ enum DebugSupport {
                 }
             }
         case "helpmenu":
-            if let help = NSApp.mainMenu?.items.first(where: { $0.title == "Help" })?.submenu,
-               help.items.count > 0 {
+            if let help = NSApp.helpMenu, help.items.count > 0 {
                 help.performActionForItem(at: 0)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                if let window = NSApp.windows.first(where: { $0.title == "w.1 Help" }),
+                if let window = NSApp.windows.first(where: { $0.title == NSLocalizedString("w.1 Help", comment: "") }),
                    let view = window.contentView,
                    let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
                     view.cacheDisplay(in: view.bounds, to: rep)

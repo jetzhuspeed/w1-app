@@ -7,7 +7,9 @@ struct HelpView: View {
     private var colors: EditorColors { EditorColors.resolve(for: colorScheme) }
 
     private var blocks: [HelpBlock] {
-        let url = Bundle.main.url(forResource: "HELP", withExtension: "md")
+        let lang = Bundle.main.preferredLocalizations.first ?? "en"
+        let url = Bundle.main.url(forResource: "HELP", withExtension: "md", subdirectory: "\(lang).lproj")
+            ?? Bundle.main.url(forResource: "HELP", withExtension: "md")
         let text = (url.flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ?? ""
         return HelpParser.parse(text)
     }

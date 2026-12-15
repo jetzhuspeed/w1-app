@@ -26,16 +26,16 @@ final class MenuCleanupDelegate: NSObject, NSMenuDelegate {
         if let first = menu.items.first, first.isSeparatorItem {
             menu.removeItem(first)
         }
-        if let about = menu.items.firstIndex(where: { $0.title == "About w.1" }),
+        if let about = menu.items.firstIndex(where: { $0.title == NSLocalizedString("About w.1", comment: "") }),
            about + 2 < menu.items.count,
            menu.items[about + 1].isSeparatorItem,
-           menu.items[about + 2].title.hasPrefix("Settings") {
+           menu.items[about + 2].keyEquivalent == "," {
             menu.removeItem(at: about + 1)
         }
-        for item in menu.items where item.title == "Toggle Sidebar" {
+        for item in menu.items where item.action == NSSelectorFromString("toggleSidebar:") {
             menu.removeItem(item)
         }
-        for item in menu.items where item.title == "Enter Full Screen" || item.title == "Exit Full Screen" {
+        for item in menu.items where item.action == #selector(NSWindow.toggleFullScreen(_:)) {
             item.keyEquivalent = "f"
             item.keyEquivalentModifierMask = [.control, .command]
         }
@@ -109,10 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     static func installMenuCleanup() {
-        for title in [nil, "Help"] as [String?] {
-            let submenu = title == nil
-                ? NSApp.mainMenu?.items.first?.submenu
-                : NSApp.mainMenu?.items.first(where: { $0.title == title })?.submenu
+        let submenus = [NSApp.mainMenu?.items.first?.submenu, NSApp.helpMenu]
+        for submenu in submenus {
             guard let submenu else { continue }
             if submenu.delegate !== Self.menuCleanup {
                 Self.menuCleanup.original = submenu.delegate
@@ -138,7 +136,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func ensureMainWindow() {
         let hasMain = NSApp.windows.contains {
             $0.isVisible && $0.styleMask.contains(.titled) && $0.frame.height > 200
-                && $0.title != "w.1 Help" && !$0.title.contains("Settings")
+                && $0.identifier?.rawValue != "help"
+                && $0.title != NSLocalizedString("w.1 Help", comment: "")
+                && !($0.identifier?.rawValue.contains("Settings") ?? false)
+                && !$0.title.contains("Settings") && !$0.title.contains("设置")
         }
         if !hasMain {
             if let openWindowAction {

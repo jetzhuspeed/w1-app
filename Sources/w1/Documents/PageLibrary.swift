@@ -101,6 +101,6 @@ enum PageLibrary {
 
     static func groupTitle(for date: String) -> String {
         guard let day = LogicalDay.date(from: date) else { return date }
-        return day.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated))
+        return day.formatted(.dateTime.month(.abbreviated).day().weekday(.abbreviated).locale(AppLanguage.locale))
     }
 }

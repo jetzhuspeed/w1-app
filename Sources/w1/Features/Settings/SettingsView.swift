@@ -3,15 +3,33 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject var appState: AppState
+    @State private var language = AppLanguage.stored
 
     var body: some View {
         Form {
+            Picker("Language", selection: $language) {
+                ForEach(AppLanguage.allCases) { lang in
+                    Text(lang.label).tag(lang)
+                }
+            }
+            .onChange(of: language) { _, newValue in newValue.apply() }
+
+            if language != AppLanguage.running {
+                HStack {
+                    Text("Restart to apply")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Restart Now") { AppRelauncher.restart() }
+                }
+            }
+
             Picker("Appearance", selection: Binding(
                 get: { appState.appearance },
                 set: { appState.setAppearance($0) }
             )) {
                 ForEach(AppearanceMode.allCases) { mode in
-                    Text(mode.label).tag(mode)
+                    Text(LocalizedStringKey(mode.label)).tag(mode)
                 }
             }
 
@@ -20,7 +38,7 @@ struct SettingsView: View {
                 set: { appState.setTextSize($0) }
             )) {
                 ForEach([17, 19, 21, 23], id: \.self) { size in
-                    Text(Self.sizeLabel(size)).tag(size)
+                    Text(LocalizedStringKey(Self.sizeLabel(size))).tag(size)
                 }
             }
 
@@ -29,7 +47,7 @@ struct SettingsView: View {
                 set: { appState.setLineSpacing($0) }
             )) {
                 ForEach(LineSpacingPreset.allCases) { preset in
-                    Text(preset.label).tag(preset)
+                    Text(LocalizedStringKey(preset.label)).tag(preset)
                 }
             }
 
@@ -78,8 +96,8 @@ struct SettingsView: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choose"
-        panel.message = "Choose the folder where w.1 keeps your writing."
+        panel.prompt = NSLocalizedString("Choose", comment: "")
+        panel.message = NSLocalizedString("Choose the folder where w.1 keeps your writing.", comment: "")
         if panel.runModal() == .OK, let url = panel.url {
             appState.changeWritingFolder(to: url)
         }
