@@ -32,11 +32,12 @@ final class CaretTextView: NSTextView {
         let prevGlyph = lm.glyphIndexForCharacter(at: idx - 1)
         var prevRange = NSRange()
         let prevRect = lm.lineFragmentRect(forGlyphAt: prevGlyph, effectiveRange: &prevRange)
-        let prevUsed = lm.lineFragmentUsedRect(forGlyphAt: prevGlyph, effectiveRange: nil)
         let containerPoint = NSPoint(x: point.x - textContainerInset.width,
                                      y: point.y - textContainerInset.height)
-        if containerPoint.y >= prevRect.minY, containerPoint.y <= prevRect.maxY,
-           containerPoint.x > prevUsed.maxX {
+        // characterIndexForInsertion already resolves clicks past the last
+        // glyph's midpoint to the wrap boundary; the y check keeps clicks
+        // aimed at the next line's start downstream.
+        if containerPoint.y >= prevRect.minY, containerPoint.y < prevRect.maxY {
             setSelectedRange(selectedRange(), affinity: .upstream, stillSelecting: false)
         }
     }

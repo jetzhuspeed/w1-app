@@ -172,7 +172,7 @@ enum DebugSupport {
                 }
                 var report = "wrapEnd=\(wrapEnd)\n"
                 if wrapEnd > 0 {
-                    let point = NSPoint(x: usedRect.maxX + tv.textContainerInset.width + 4,
+                    let point = NSPoint(x: usedRect.maxX + tv.textContainerInset.width - 5,
                                         y: fragRect.midY + tv.textContainerInset.height)
                     let inWindow = tv.convert(point, to: nil)
                     let up = NSEvent.mouseEvent(with: .leftMouseUp, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime + 0.05, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 0)
@@ -186,7 +186,20 @@ enum DebugSupport {
                 window.makeKeyAndOrderFront(nil)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                     report += "caretRect=\(tv.lastCaretRect)\n"
-                    try? report.write(toFile: "/tmp/w1-clickend.txt", atomically: true, encoding: .utf8)
+                    let nextY = fragRect.maxY + tv.textContainerInset.height + 4
+                    let p2 = NSPoint(x: tv.textContainerInset.width + 3, y: nextY)
+                    let w2 = tv.convert(p2, to: nil)
+                    let up2 = NSEvent.mouseEvent(with: .leftMouseUp, location: w2, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime + 0.05, windowNumber: window.windowNumber, context: nil, eventNumber: 3, clickCount: 1, pressure: 0)
+                    let down2 = NSEvent.mouseEvent(with: .leftMouseDown, location: w2, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 2, clickCount: 1, pressure: 1)
+                    if let up2, let down2 {
+                        NSApp.postEvent(up2, atStart: false)
+                        tv.mouseDown(with: down2)
+                    }
+                    report += "nextLineStart loc=\(tv.selectedRange().location) affinity=\(tv.selectionAffinity.rawValue)\n"
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                        report += "caretRect2=\(tv.lastCaretRect)\n"
+                        try? report.write(toFile: "/tmp/w1-clickend.txt", atomically: true, encoding: .utf8)
+                    }
                 }
             }
         case "clickprobe":
