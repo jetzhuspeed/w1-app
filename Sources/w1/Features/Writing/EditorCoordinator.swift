@@ -277,6 +277,23 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         typewriterScrollIfNeeded()
     }
 
+    /// Chinese IME convention: single typed ASCII punctuation becomes its
+    /// fullwidth form in CJK context. Pasted text is never altered.
+    static let fullwidthPunctuation: [String: String] = [
+        ",": "，", ".": "。", "?": "？", "!": "！", ";": "；", ":": "：",
+        "(": "（", ")": "）"
+    ]
+
+    func textView(_ textView: NSTextView, shouldChangeTextIn affectedCharRange: NSRange, replacementString: String?) -> Bool {
+        guard appState.scriptContext == .cjk,
+              let replacement = replacementString,
+              replacement.count == 1,
+              let mapped = Self.fullwidthPunctuation[replacement]
+        else { return true }
+        textView.insertText(mapped, replacementRange: affectedCharRange)
+        return false
+    }
+
     func undoManager(for textView: NSTextView) -> UndoManager? {
         appState.textUndoManager
     }

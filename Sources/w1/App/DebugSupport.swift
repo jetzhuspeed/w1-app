@@ -145,6 +145,34 @@ enum DebugSupport {
                 AppState.shared.setLineSpacing(preset)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "typeq":
+            if let tv = editorTextView() {
+                tv.insertText("?", replacementRange: tv.selectedRange())
+            }
+        case "lastline":
+            if let c = EditorCoordinator.current, let lm = c.textView.layoutManager, let tc = c.textView.textContainer {
+                let ns = c.textView.string as NSString
+                let last = ns.range(of: "\n", options: .backwards, range: NSRange(location: 0, length: max(0, ns.length - 1)))
+                let start = last.location == NSNotFound ? 0 : last.location + 1
+                let range = NSRange(location: start, length: ns.length - start)
+                let sub = ns.substring(with: range)
+                var report = "line=[\(sub)]\n"
+                let glyphRange = lm.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+                lm.enumerateLineFragments(forGlyphRange: glyphRange) { _, _, _, fragGlyphRange, _ in
+                    let runs = CTLineGetGlyphRuns(CTLineCreateWithAttributedString(c.textView.textStorage!.attributedSubstring(from: lm.characterRange(forGlyphRange: fragGlyphRange, actualGlyphRange: nil)))) as NSArray
+                    for case let r as CTRun in runs {
+                        let rr = CTRunGetStringRange(r)
+                        let attrs = CTRunGetAttributes(r) as NSDictionary
+                        let font = attrs[kCTFontAttributeName as String] as! CTFont
+                        let name = CTFontCopyPostScriptName(font) as String
+                        var adv = [CGSize](repeating: .zero, count: rr.length)
+                        CTRunGetAdvances(r, CFRange(location: 0, length: rr.length), &adv)
+                        let s2 = (c.textView.string as NSString).substring(with: NSRange(location: rr.location, length: rr.length))
+                        report += "  run[\(s2)] font=\(name) advances=\(adv.map { String(format: "%.1f", $0.width) })\n"
+                    }
+                }
+                try? report.write(toFile: "/tmp/w1-lastline.txt", atomically: true, encoding: .utf8)
+            }
         case "measure":
             let config = AppState.shared.configuration
             let sample = "屋子还睡着。我在闹钟之前醒来，躺了一会儿"
