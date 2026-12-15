@@ -46,6 +46,7 @@ No save button; ⌘S saves now, silently. Right-click a page → Trash;
 
 ## Settings
 
-⌘, — appearance, day start (4 AM), folder.
+⌘, — appearance, text size (17/19/21/23 pt), line spacing
+(Compact/Default/Relaxed), day start (4 AM), folder.
 
 Write.

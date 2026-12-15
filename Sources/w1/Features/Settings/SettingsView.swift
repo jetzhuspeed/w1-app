@@ -15,6 +15,24 @@ struct SettingsView: View {
                 }
             }
 
+            Picker("Text Size", selection: Binding(
+                get: { appState.textSize },
+                set: { appState.setTextSize($0) }
+            )) {
+                ForEach([17, 19, 21, 23], id: \.self) { size in
+                    Text("\(size) pt").tag(size)
+                }
+            }
+
+            Picker("Line Spacing", selection: Binding(
+                get: { appState.lineSpacingPreset },
+                set: { appState.setLineSpacing($0) }
+            )) {
+                ForEach(LineSpacingPreset.allCases) { preset in
+                    Text(preset.label).tag(preset)
+                }
+            }
+
             Picker("Day starts at", selection: Binding(
                 get: { appState.dayStartHour },
                 set: { appState.setDayStartHour($0) }

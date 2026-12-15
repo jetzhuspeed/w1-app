@@ -7,6 +7,8 @@ enum AppStateStore {
         static let appearance = "appearance"
         static let writingFolderPath = "writingFolderPath"
         static let dayStartHour = "dayStartHour"
+        static let textSize = "textSize"
+        static let lineSpacing = "lineSpacing"
     }
 
     static var appearance: AppearanceMode? {
@@ -17,6 +19,19 @@ enum AppStateStore {
     static var writingFolderPath: String? {
         get { defaults.string(forKey: Key.writingFolderPath) }
         set { defaults.set(newValue, forKey: Key.writingFolderPath) }
+    }
+
+    static var textSize: Int {
+        get {
+            let value = defaults.object(forKey: Key.textSize) as? Int
+            return value ?? 19
+        }
+        set { defaults.set(newValue, forKey: Key.textSize) }
+    }
+
+    static var lineSpacing: LineSpacingPreset {
+        get { LineSpacingPreset(rawValue: defaults.string(forKey: Key.lineSpacing) ?? "") ?? .default }
+        set { defaults.set(newValue.rawValue, forKey: Key.lineSpacing) }
     }
 
     static var dayStartHour: Int {

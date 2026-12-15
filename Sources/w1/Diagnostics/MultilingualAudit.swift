@@ -46,7 +46,7 @@ enum MultilingualAudit {
             } else if ScriptContext.isRTL(sub) {
                 let rtl = NSMutableParagraphStyle()
                 rtl.lineSpacing = config.lineSpacing
-                rtl.paragraphSpacing = context.paragraphSpacing
+                rtl.paragraphSpacing = context.paragraphSpacing(config.fontSize, lineSpacing: config.lineSpacing)
                 rtl.lineBreakStrategy = .pushOut
                 rtl.alignment = .natural
                 attr.addAttribute(.paragraphStyle, value: rtl, range: range)
@@ -105,7 +105,7 @@ enum MultilingualAudit {
         var start = 0
         var lineIndex = 0
         while start < ns.length {
-            let count = CTTypesetterSuggestLineBreak(typesetter, start, Double(context.columnWidth))
+            let count = CTTypesetterSuggestLineBreak(typesetter, start, Double(context.columnWidth(config.fontSize)))
             guard count > 0 else { break }
             if lineIndex > 0 {
                 let first = ns.character(at: start)

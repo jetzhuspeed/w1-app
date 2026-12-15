@@ -48,31 +48,56 @@ struct EditorColors {
     }
 }
 
+enum LineSpacingPreset: String, CaseIterable, Identifiable {
+    case compact
+    case `default`
+    case relaxed
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .compact: return "Compact"
+        case .default: return "Default"
+        case .relaxed: return "Relaxed"
+        }
+    }
+
+    var factor: CGFloat {
+        switch self {
+        case .compact: return 0.7
+        case .default: return 1.0
+        case .relaxed: return 1.4
+        }
+    }
+}
+
 enum ScriptContext {
     case cjk
     case latin
 
-    /// Column: 32 hanzi vs ~62 latin characters at the body size.
-    var columnWidth: CGFloat {
+    /// Column keeps character counts at any body size: 32 hanzi / ~62 latin.
+    func columnWidth(_ fontSize: CGFloat) -> CGFloat {
         switch self {
-        case .cjk: return 32 * 19
-        case .latin: return 590
+        case .cjk: return 32 * fontSize
+        case .latin: return 590 * fontSize / 19
         }
     }
 
-    /// Paragraph gap: 0.9x the context line height (32.4 / 29.4).
-    var paragraphSpacing: CGFloat {
+    func naturalLineHeight(_ fontSize: CGFloat) -> CGFloat {
         switch self {
-        case .cjk: return 29.2
-        case .latin: return 26.5
+        case .cjk: return fontSize * 26 / 19
+        case .latin: return fontSize * 23 / 19
         }
     }
 
-    var lineHeight: CGFloat {
-        switch self {
-        case .cjk: return 32.4
-        case .latin: return 29.4
-        }
+    func lineHeight(_ fontSize: CGFloat, lineSpacing: CGFloat) -> CGFloat {
+        naturalLineHeight(fontSize) + lineSpacing
+    }
+
+    /// Paragraph gap: 0.9x the context line height.
+    func paragraphSpacing(_ fontSize: CGFloat, lineSpacing: CGFloat) -> CGFloat {
+        0.9 * lineHeight(fontSize, lineSpacing: lineSpacing)
     }
 
     static func detect(_ text: String, systemIsCJK: Bool) -> ScriptContext {
@@ -179,18 +204,28 @@ extension ScriptContext {
 }
 
 struct EditorConfiguration {
-    let fontSize: CGFloat = 19
+    let fontSize: CGFloat
+    let spacingFactor: CGFloat
     let minimumMargin: CGFloat = 48
     let topInset: CGFloat = 88
     let cursorWidth: CGFloat = 2
+
+    init(fontSize: CGFloat = 19, spacingFactor: CGFloat = 1) {
+        self.fontSize = fontSize
+        self.spacingFactor = spacingFactor
+    }
+
     // Natural line height + this spacing lands CJK at 1.7x and latin at
-    // 1.55x simultaneously, because natural heights differ per script.
-    let lineSpacing: CGFloat = 6.4
+    // 1.55x at the default size; presets scale the spacing, not the ratios'
+    // intent, and everything derived scales with the body size.
+    var lineSpacing: CGFloat {
+        fontSize * (6.4 / 19) * spacingFactor
+    }
     let bottomWhitespaceFraction: CGFloat = 0.25
     let fullscreenCaretFraction: CGFloat = 0.40
     let fullscreenFadeHeight: CGFloat = 120
 
-    var isCJKSystemLanguage: Bool {
+    static var isCJKSystemLanguage: Bool {
         let preferred = Locale.preferredLanguages.first ?? "en"
         return preferred.hasPrefix("zh") || preferred.hasPrefix("ja") || preferred.hasPrefix("ko")
     }
@@ -225,12 +260,12 @@ struct EditorConfiguration {
         // Natural line height plus spacing keeps the caret glyph-sized;
         // fixed min/max line heights stretched it to the full line box.
         style.lineSpacing = lineSpacing
-        style.paragraphSpacing = context.paragraphSpacing
+        style.paragraphSpacing = context.paragraphSpacing(fontSize, lineSpacing: lineSpacing)
         style.lineBreakStrategy = .pushOut
         if quote {
             style.alignment = .center
-            style.paragraphSpacingBefore = context.lineHeight * 1.5
-            style.paragraphSpacing = context.lineHeight * 1.5
+            style.paragraphSpacingBefore = context.lineHeight(fontSize, lineSpacing: lineSpacing) * 1.5
+            style.paragraphSpacing = context.lineHeight(fontSize, lineSpacing: lineSpacing) * 1.5
         }
         return style
     }

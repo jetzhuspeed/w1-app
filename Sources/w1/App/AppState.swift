@@ -16,8 +16,12 @@ final class AppState: ObservableObject {
     @Published var pages: [PageInfo] = []
     @Published var dayStartHour: Int
     @Published var scriptContext: ScriptContext = .latin
+    @Published var textSize: Int
+    @Published var lineSpacingPreset: LineSpacingPreset
 
-    let configuration = EditorConfiguration()
+    var configuration: EditorConfiguration {
+        EditorConfiguration(fontSize: CGFloat(textSize), spacingFactor: lineSpacingPreset.factor)
+    }
     let textUndoManager = UndoManager()
     private var trashUndoStack: [(original: URL, trash: URL, content: String)] = []
     private var trashRedoStack: [(original: URL, trash: URL, content: String)] = []
@@ -46,6 +50,8 @@ final class AppState: ObservableObject {
         AppStateStore.appearance = resolvedAppearance
         let hour = AppStateStore.dayStartHour
         self.dayStartHour = hour
+        self.textSize = AppStateStore.textSize
+        self.lineSpacingPreset = AppStateStore.lineSpacing
         self.lastActiveLogicalDate = LogicalDay.logicalDate(from: Date(), startHour: hour)
 
         let pages = PageLibrary.scan(folderURL: store.folderURL, startHour: hour)
@@ -62,7 +68,7 @@ final class AppState: ObservableObject {
             session.loadDraft(draft, date: today)
         }
 
-        self.scriptContext = ScriptContext.detect(session.text, systemIsCJK: configuration.isCJKSystemLanguage)
+        self.scriptContext = ScriptContext.detect(session.text, systemIsCJK: EditorConfiguration.isCJKSystemLanguage)
         self.autosave = AutosaveCoordinator(session: session, storeProvider: { store })
         autosave.storeProvider = { [weak self] in self?.store ?? store }
         autosave.onSaved = { [weak self] _ in
@@ -84,7 +90,7 @@ final class AppState: ObservableObject {
     /// Recomputed when typing pauses, so mixed pages adapt calmly
     /// instead of jittering on every keystroke.
     func updateScriptContext() {
-        let detected = ScriptContext.detect(session.text, systemIsCJK: configuration.isCJKSystemLanguage)
+        let detected = ScriptContext.detect(session.text, systemIsCJK: EditorConfiguration.isCJKSystemLanguage)
         if detected != scriptContext { scriptContext = detected }
     }
 
@@ -166,7 +172,7 @@ final class AppState: ObservableObject {
         leaveCurrentPage()
         guard let document = try? store.read(at: page.url) else { return }
         session.load(document, restoreCursor: (document.content as NSString).length)
-        scriptContext = ScriptContext.detect(document.content, systemIsCJK: configuration.isCJKSystemLanguage)
+        scriptContext = ScriptContext.detect(document.content, systemIsCJK: EditorConfiguration.isCJKSystemLanguage)
         refreshPages()
         watchCurrentFile()
     }
@@ -177,7 +183,7 @@ final class AppState: ObservableObject {
         let url = PageLibrary.nextPageURL(in: store.folderURL, date: todayLogical)
         let draft = WritingDocument(fileURL: url, content: "", lastModified: Date())
         session.loadDraft(draft, date: todayLogical)
-        scriptContext = ScriptContext.detect("", systemIsCJK: configuration.isCJKSystemLanguage)
+        scriptContext = ScriptContext.detect("", systemIsCJK: EditorConfiguration.isCJKSystemLanguage)
         refreshPages()
         watchCurrentFile()
     }
@@ -334,6 +340,16 @@ final class AppState: ObservableObject {
     func setAppearance(_ mode: AppearanceMode) {
         appearance = mode
         AppStateStore.appearance = mode
+    }
+
+    func setTextSize(_ size: Int) {
+        textSize = size
+        AppStateStore.textSize = size
+    }
+
+    func setLineSpacing(_ preset: LineSpacingPreset) {
+        lineSpacingPreset = preset
+        AppStateStore.lineSpacing = preset
     }
 
     func setDayStartHour(_ hour: Int) {

@@ -204,7 +204,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
             } else if ScriptContext.isRTL(sub) {
                 let rtl = NSMutableParagraphStyle()
                 rtl.lineSpacing = self.appState.configuration.lineSpacing
-                rtl.paragraphSpacing = context.paragraphSpacing
+                rtl.paragraphSpacing = context.paragraphSpacing(self.appState.configuration.fontSize, lineSpacing: self.appState.configuration.lineSpacing)
                 rtl.lineBreakStrategy = .pushOut
                 rtl.alignment = .natural
                 storage.addAttribute(.paragraphStyle, value: rtl, range: range)

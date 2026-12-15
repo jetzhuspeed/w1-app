@@ -130,6 +130,16 @@ enum DebugSupport {
         case "yourwriting":
             AppState.shared.openYourWriting()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case let command where command.hasPrefix("textsize "):
+            if let size = Int(command.dropFirst("textsize ".count)) {
+                AppState.shared.setTextSize(size)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case let command where command.hasPrefix("spacing "):
+            if let preset = LineSpacingPreset(rawValue: String(command.dropFirst("spacing ".count))) {
+                AppState.shared.setLineSpacing(preset)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
         case "audit":
             let findings = MultilingualAudit.run()
             let report = MultilingualAudit.report(findings)
@@ -381,7 +391,7 @@ enum DebugSupport {
         today: \(AppState.shared.todayLogical)
         hour: \(AppState.shared.dayStartHour)
         context: \(AppState.shared.scriptContext)
-        sysCJK: \(AppState.shared.configuration.isCJKSystemLanguage)
+        sysCJK: \(EditorConfiguration.isCJKSystemLanguage)
         pref: \(Locale.preferredLanguages.first ?? "?")
         trashUndo: \(AppState.shared.trashUndoCount)
         pages: \(AppState.shared.pages.count)
