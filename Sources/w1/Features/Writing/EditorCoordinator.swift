@@ -250,6 +250,36 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         textView.typingAttributes[.font] = appState.configuration.font(for: docLanguage)
     }
 
+    /// New characters must join the script of the run they land in: a
+    /// document-level typing font renders Latin in Songti (smaller glyphs)
+    /// on any page that also contains han, and vice versa.
+    private func refreshRunFontsAroundCaret() {
+        guard let textView, let storage = textView.textStorage else { return }
+        let ns = textView.string as NSString
+        guard ns.length > 0 else { return }
+        let loc = min(textView.selectedRange().location, ns.length)
+        let para = ns.paragraphRange(for: NSRange(location: loc, length: 0))
+        let sub = ns.substring(with: para)
+        for run in ScriptContext.languageRuns(for: sub) {
+            let range = NSRange(location: para.location + run.range.location, length: run.range.length)
+            storage.addAttribute(ScriptContext.languageKey, value: run.language, range: range)
+            storage.addAttribute(.font, value: appState.configuration.font(for: run.language), range: range)
+        }
+    }
+
+    private func syncTypingAttributesToCaret() {
+        guard let textView, let storage = textView.textStorage else { return }
+        let ns = textView.string as NSString
+        guard ns.length > 0 else { return }
+        let at = min(max(0, textView.selectedRange().location - 1), ns.length - 1)
+        if let font = storage.attribute(.font, at: at, effectiveRange: nil) as? NSFont {
+            textView.typingAttributes[.font] = font
+        }
+        if let language = storage.attribute(ScriptContext.languageKey, at: at, effectiveRange: nil) as? String {
+            textView.typingAttributes[ScriptContext.languageKey] = language
+        }
+    }
+
     func showFindBar() {
         let item = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
         item.tag = 1 // NSFindPanelActionShowFindPanel
@@ -303,6 +333,8 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         appState.noteKeystroke()
         appState.session.updateText(textView.string)
         appState.updateScriptContext()
+        refreshRunFontsAroundCaret()
+        syncTypingAttributesToCaret()
         appState.autosave.textDidChange()
         setTrafficLights(hidden: true)
         NSCursor.setHiddenUntilMouseMoves(true)
@@ -333,6 +365,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
 
     func textViewDidChangeSelection(_ notification: Notification) {
         appState.session.cursorLocation = textView.selectedRange().location
+        syncTypingAttributesToCaret()
         // Caret placement (mouse or keys) stays static like windowed mode;
         // only typing drives the fullscreen typewriter scroll.
     }

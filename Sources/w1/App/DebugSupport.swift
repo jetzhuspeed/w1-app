@@ -207,6 +207,29 @@ enum DebugSupport {
             (AppLanguage(rawValue: raw) ?? .system).apply()
         case "relaunch":
             AppRelauncher.restart()
+        case "fontprobe":
+            if let c = EditorCoordinator.current, let tv = c.textView {
+                var report = ""
+                for prefix in ["", "中文测试\n"] {
+                    tv.string = ""
+                    tv.insertText(prefix + "Why I created w.1? ", replacementRange: NSRange(location: 0, length: 0))
+                    tv.insertText("ddd", replacementRange: tv.selectedRange())
+                    let ns = tv.string as NSString
+                    let oldFont = tv.textStorage?.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+                    let newFont = tv.textStorage?.attribute(.font, at: ns.length - 1, effectiveRange: nil) as? NSFont
+                    let typeFont = tv.typingAttributes[.font] as? NSFont
+                    report += "prefix=\(prefix.isEmpty ? "en" : "mixed") old=\(oldFont?.fontName ?? "?")@\(oldFont?.pointSize ?? 0) new=\(newFont?.fontName ?? "?")@\(newFont?.pointSize ?? 0) typing=\(typeFont?.fontName ?? "?")@\(typeFont?.pointSize ?? 0) context=\(AppState.shared.scriptContext)\n"
+                }
+                tv.string = ""
+                tv.insertText("Why I created w.1? ", replacementRange: NSRange(location: 0, length: 0))
+                tv.insertText("中文", replacementRange: tv.selectedRange())
+                let ns2 = tv.string as NSString
+                let cjkNew = tv.textStorage?.attribute(.font, at: ns2.length - 1, effectiveRange: nil) as? NSFont
+                report += "cjkInEnDoc new=\(cjkNew?.fontName ?? "?")@\(cjkNew?.pointSize ?? 0)\n"
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    try? report.write(toFile: "/tmp/w1-fontprobe.txt", atomically: true, encoding: .utf8)
+                }
+            }
         case let command where command.hasPrefix("caretheight"):
             let onlyEnglish = command.hasSuffix(" en")
             let onlyCJK = command.hasSuffix(" zh")
