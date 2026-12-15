@@ -232,97 +232,82 @@ enum DebugSupport {
                 tv.insertText("loss probe Q", replacementRange: tv.selectedRange())
             }
             AppRelauncher.restart()
-        case "findshot":
-            AppState.shared.showFindBar()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                if let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView),
-                   let field = Self.findField(in: tv.enclosingScrollView) as? NSTextField {
-                    field.stringValue = "蛋蛋"
+        case "findviews":
+            guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }) else { break }
+            var report = "responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") key=\(window.isKeyWindow)\n"
+            func walk(_ v: NSView, _ d: Int) {
+                if v is NSTextField || v is NSTextView {
+                    report += String(repeating: "  ", count: d) + String(describing: type(of: v)) + " hidden=\(v.isHidden) frame=\(v.frame)\n"
                 }
-                EditorCoordinator.current?.styleFindBar(colors: EditorColors.resolve(for: AppState.shared.appearance.colorScheme), force: true)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
+                v.subviews.forEach { walk($0, d + 1) }
             }
-        case "qa-findbar":
-            AppState.shared.showFindBar()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                guard let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView),
-                      let window = tv.window else { return }
-                var report = "afterShow responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") findBarVisible=\(Self.findBarOpen(tv))\n"
-                if let field = Self.findField(in: tv.enclosingScrollView) as? NSTextField {
-                    field.stringValue = "focus"
-                    let center = NSPoint(x: field.bounds.midX, y: field.bounds.midY)
-                    let inWin = field.convert(center, to: nil)
-                    let t = ProcessInfo.processInfo.systemUptime
-                    let down = NSEvent.mouseEvent(with: .leftMouseDown, location: inWin, modifierFlags: [], timestamp: t, windowNumber: window.windowNumber, context: nil, eventNumber: 30, clickCount: 1, pressure: 1)
-                    let up = NSEvent.mouseEvent(with: .leftMouseUp, location: inWin, modifierFlags: [], timestamp: t + 0.08, windowNumber: window.windowNumber, context: nil, eventNumber: 31, clickCount: 1, pressure: 0)
-                    if let down, let up {
-                        NSApp.postEvent(down, atStart: false)
-                        NSApp.postEvent(up, atStart: false)
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                        report += "afterClick responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")\n"
-                        AppState.shared.refreshPages()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                            let resp = window.firstResponder as? NSView
-                            report += "afterPublish responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") findBarVisible=\(Self.findBarOpen(tv)) respScroll=\(String(describing: resp?.enclosingScrollView.map { type(of: $0) })) same=\(resp?.enclosingScrollView === tv.enclosingScrollView)\n"
-                            let next = NSMenuItem(title: "Next", action: nil, keyEquivalent: "")
-                            next.tag = 2
-                            tv.performFindPanelAction(next)
-                            let sel = tv.selectedRange()
-                            report += "findNext sel=\(sel) text=\((tv.string as NSString).substring(with: sel))\n"
-                            try? report.write(toFile: "/tmp/w1-qa-findbar.txt", atomically: true, encoding: .utf8)
-                        }
-                    }
-                } else {
-                    report += "no find field found\n"
-                    try? report.write(toFile: "/tmp/w1-qa-findbar.txt", atomically: true, encoding: .utf8)
+            window.contentView.map { walk($0, 0) }
+            if let field = Self.findField(in: window.contentView) as? NSTextField {
+                let ok = window.makeFirstResponder(field)
+                report += "makeFirstResponder=\(ok) now=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")\n"
+            }
+            try? report.write(toFile: "/tmp/w1-findviews.txt", atomically: true, encoding: .utf8)
+        case "focuslog":
+            try? CaretTextView.caretLog.suffix(40).joined(separator: "\n").write(toFile: "/tmp/w1-focuslog.txt", atomically: true, encoding: .utf8)
+        case "findfocus":
+            guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }) else { break }
+            var report = ""
+            for d in [0.05, 0.2, 0.4, 0.8, 1.2, 1.6] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + d) {
+                    report += "t=\(d) r=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") key=\(window.isKeyWindow)\n"
+                    if d == 1.6 { try? report.write(toFile: "/tmp/w1-findfocus.txt", atomically: true, encoding: .utf8) }
                 }
             }
-        case "qa-findbar4":
-            AppState.shared.showFindBar()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                guard let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView),
-                      let window = tv.window,
-                      let field = Self.findField(in: tv.enclosingScrollView) as? NSTextField else { return }
-                var report = "pre responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")\n"
-                let center = NSPoint(x: field.bounds.midX, y: field.bounds.midY)
-                let inWin = field.convert(center, to: nil)
-                let hit = window.contentView?.hitTest(inWin)
-                if let sc = tv.enclosingScrollView {
-                    report += "scrollHit=" + String(describing: type(of: sc.hitTest(sc.convert(inWin, from: nil)))) + " class=" + String(describing: type(of: sc)) + "\n"
+        case "findopen":
+            AppState.shared.openFind()
+        case let command where command.hasPrefix("findquery"):
+            let q = String(command.dropFirst("findquery".count))
+            AppState.shared.findQuery = q
+            AppState.shared.refreshFindMatches(resetIndex: true)
+        case "findnext":
+            AppState.shared.findNext()
+        case "findprev":
+            AppState.shared.findPrevious()
+        case "findclose":
+            AppState.shared.closeFind()
+        case "findstate":
+            let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView)
+            let report = "visible=\(AppState.shared.findVisible) query=\(AppState.shared.findQuery) count=\(AppState.shared.findMatches.count) index=\(AppState.shared.findIndex) label=\(AppState.shared.findCountLabel) tvLen=\(tv?.string.count ?? -1) queryDebug=\(AppState.shared.findQuery.debugDescription) responder=\(tv?.window?.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") caret=\(AppState.shared.session.cursorLocation) scroll=\(Int(AppState.shared.session.scrollY))\n"
+            try? report.write(toFile: "/tmp/w1-findstate.txt", atomically: true, encoding: .utf8)
+        case let command where command.hasPrefix("findkey"):
+            let kind = String(command.dropFirst("findkey".count)).trimmingCharacters(in: .whitespaces)
+            guard let window = (NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible })) else { break }
+            let shift = kind == "shiftreturn"
+            let code: UInt16 = kind == "escape" ? 53 : 36
+            let t = ProcessInfo.processInfo.systemUptime
+            let down = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: shift ? [.shift] : [], timestamp: t, windowNumber: window.windowNumber, context: nil, characters: kind == "escape" ? "\u{1b}" : "\r", charactersIgnoringModifiers: kind == "escape" ? "\u{1b}" : "\r", isARepeat: false, keyCode: code)
+            let up = NSEvent.keyEvent(with: .keyUp, location: .zero, modifierFlags: shift ? [.shift] : [], timestamp: t + 0.02, windowNumber: window.windowNumber, context: nil, characters: kind == "escape" ? "\u{1b}" : "\r", charactersIgnoringModifiers: kind == "escape" ? "\u{1b}" : "\r", isARepeat: false, keyCode: code)
+            let pre = window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
+            let preLen = (Self.findTextView(in: window.contentView)?.string.count) ?? -1
+            if let down, let up {
+                NSApp.postEvent(down, atStart: false)
+                NSApp.postEvent(up, atStart: false)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                let post = window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
+                let postLen = (Self.findTextView(in: window.contentView)?.string.count) ?? -1
+                try? "pre=\(pre) preLen=\(preLen) post=\(post) postLen=\(postLen)\n".write(toFile: "/tmp/w1-findkey.txt", atomically: true, encoding: .utf8)
+            }
+        case let command where command.hasPrefix("findshot"):
+            let q = String(command.dropFirst("findshot".count)).trimmingCharacters(in: .whitespaces)
+            AppState.shared.openFind()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                AppState.shared.findQuery = q.isEmpty ? "the" : q
+                AppState.shared.refreshFindMatches(resetIndex: true)
+                if let field = Self.findField(in: NSApp.windows.first(where: { $0.isVisible })?.contentView) as? NSTextField,
+                   let editor = field.currentEditor() {
+                    editor.selectedRange = NSRange(location: (editor.string as NSString).length, length: 0)
                 }
-                report += "hitTest=\(hit.map { String(describing: type(of: $0)) } ?? "nil")\n"
-                if let scroll = tv.enclosingScrollView {
-                    let p = scroll.convert(inWin, from: nil)
-                    report += "scrollPoint=\(p) flipped=\(scroll.isFlipped)\n"
-                    func walk(_ v: NSView, _ depth: Int) -> String {
-                        var out = String(repeating: "  ", count: depth) + String(describing: type(of: v)) + (v is NSTextField ? "[FIELD]" : "") + "\n"
-                        for k in v.subviews { out += walk(k, depth + 1) }
-                        return out
-                    }
-                    for sub in scroll.subviews where String(describing: type(of: sub)).contains("FinderBar") {
-                        report += walk(sub, 0)
-                        report += "barHit=\(String(describing: type(of: sub.hitTest(scroll.convert(p, to: sub)))))\n"
-                    }
-                }
-                let t = ProcessInfo.processInfo.systemUptime
-                if let down = NSEvent.mouseEvent(with: .leftMouseDown, location: inWin, modifierFlags: [], timestamp: t, windowNumber: window.windowNumber, context: nil, eventNumber: 30, clickCount: 1, pressure: 1) {
-                    NSApp.postEvent(down, atStart: false)
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    report += "afterDown responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")\n"
-                    if let up = NSEvent.mouseEvent(with: .leftMouseUp, location: inWin, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 31, clickCount: 1, pressure: 0) {
-                        NSApp.postEvent(up, atStart: false)
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        report += "afterUp responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")\n"
-                        try? report.write(toFile: "/tmp/w1-qa-findbar4.txt", atomically: true, encoding: .utf8)
-                    }
-                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { dumpWindow() }
             }
         case "qa-esc":
             AppState.shared.openYourWriting()
-            AppState.shared.showFindBar()
+            AppState.shared.openFind()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 guard let window = editorTextView()?.window ?? NSApp.keyWindow else { return }
                 let t = ProcessInfo.processInfo.systemUptime
@@ -502,7 +487,7 @@ enum DebugSupport {
                 try? "fullscreen=\(AppState.shared.isFullscreen) frac=\(String(format: "%.2f", (caret - y) / clip)) y=\(Int(y)) clip=\(Int(clip)) caret=\(Int(caret)) frameH=\(Int(tv.frame.height)) bottom=\(Int(scroll.contentInsets.bottom)) maxY=\(Int(maxY)) target=\(Int(target))\n".write(toFile: "/tmp/w1-qa-tw.txt", atomically: true, encoding: .utf8)
             }
         case "qa-findbar3":
-            AppState.shared.showFindBar()
+            AppState.shared.openFind()
             guard let tv = editorTextView(), let window = tv.window else { break }
             var report = ""
             for delay in [0.1, 0.2, 0.3, 0.5, 0.8, 1.2] {
@@ -514,7 +499,7 @@ enum DebugSupport {
                 }
             }
         case "qa-findbar2":
-            AppState.shared.showFindBar()
+            AppState.shared.openFind()
             guard let tv = editorTextView(), let window = tv.window, let scroll = tv.enclosingScrollView else { break }
             var report = "immediate responder=\(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")\n"
             report += "subviews=" + scroll.subviews.map { "\(type(of: $0)):\($0.frame)" }.joined(separator: ",") + "\n"
@@ -838,7 +823,7 @@ enum DebugSupport {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
         case "find":
-            AppState.shared.showFindBar()
+            AppState.shared.openFind()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
         case let command where command.hasPrefix("daystart "):
             if let hour = Int(command.dropFirst("daystart ".count)) {

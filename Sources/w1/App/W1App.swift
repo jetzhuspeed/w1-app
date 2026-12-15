@@ -75,7 +75,7 @@ struct W1App: App {
             }
             CommandGroup(replacing: .textEditing) {
                 Button {
-                    AppState.shared.showFindBar()
+                    AppState.shared.openFind()
                 } label: {
                     Label("Find…", systemImage: "magnifyingglass")
                 }

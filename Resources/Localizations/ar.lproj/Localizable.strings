@@ -39,3 +39,9 @@
 "Move to Trash" = "نقل إلى المهملات";
 "Writing could not be saved" = "تعذّر حفظ الكتابة";
 "OK" = "موافق";
+
+"No matches" = "لا نتائج";
+"Previous Match" = "النتيجة السابقة";
+"Next Match" = "النتيجة التالية";
+"Close Find" = "إغلاق البحث";
+"Find" = "إغلاق البحث";

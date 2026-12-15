@@ -15,9 +15,6 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
     private var windowObserver: NSObjectProtocol?
     private var fullscreenObservers: [NSObjectProtocol] = []
     private var mouseMonitor: Any?
-    private var appliedFindBarStyle: String?
-    private var findBarFrameObserver: NSObjectProtocol?
-    private weak var styledFindBar: NSView?
 
     init(appState: AppState) {
         self.appState = appState
@@ -48,7 +45,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         textView.textContainer?.lineFragmentPadding = 0
         textView.textContainerInset = NSSize(width: 0, height: appState.configuration.topInset)
         textView.smartInsertDeleteEnabled = false
-        textView.usesFindBar = true
+        textView.usesFindBar = false
 
         // w.1 must never intervene in the writer's text.
         textView.isContinuousSpellCheckingEnabled = false
@@ -120,6 +117,9 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
                 if let responder = window.firstResponder as? NSView,
                    responder !== self.textView,
                    responder.enclosingScrollView === self.scrollView { return }
+                #if DEBUG
+                CaretTextView.caretLog.append("didBecomeKey->tv")
+                #endif
                 window.makeFirstResponder(self.textView)
             }
         }
@@ -169,9 +169,8 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         let config = appState.configuration
         let width = scrollView.contentView.bounds.width
         guard width > 0 else { return }
-        let column = min(
-            appState.scriptContext.columnWidth(config.fontSize),
-            max(280, width - config.minimumMargin * 2)
+        let column = EditorConfiguration.columnWidth(
+            in: width, context: appState.scriptContext, fontSize: config.fontSize
         )
         let overflow = config.caretOverflow
         textView.textContainer?.lineFragmentPadding = overflow
@@ -202,7 +201,9 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         lastParagraphSignature = -1
         applyParagraphStyles()
         applyContainerGeometry()
-        styleFindBar(colors: colors)
+        if appState.findVisible {
+            appState.refreshFindMatches()
+        }
     }
 
     func refreshBottomInset() {
@@ -287,113 +288,64 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         }
     }
 
-    /// The native find bar ships a grey vibrant material and system bezels
-    /// that clash with the paper canvas. Keep every NSTextFinder behavior and
-    /// repaint only its visual layer in the writing palette.
-    func styleFindBar(colors: EditorColors, force: Bool = false) {
-        guard let scroll = scrollView,
-              let bar = scroll.subviews.first(where: { String(describing: type(of: $0)).contains("TextFinderBar") }),
-              !bar.isHidden else {
-        appliedFindBarStyle = nil
-            return
-        }
-        var count = 0
-        func countViews(_ v: NSView) { count += 1; v.subviews.forEach(countViews) }
-        countViews(bar)
-        let editing = (Self.firstTextFieldDescendant(in: bar)?.currentEditor() != nil)
-        let key = "\(ObjectIdentifier(bar))-\(colors.background.description)-\(count)-\(editing)"
-        guard force || key != appliedFindBarStyle else { return }
-        appliedFindBarStyle = key
-        if styledFindBar !== bar {
-            styledFindBar = bar
-            if let token = findBarFrameObserver { NotificationCenter.default.removeObserver(token) }
-            bar.postsFrameChangedNotifications = true
-            findBarFrameObserver = NotificationCenter.default.addObserver(
-                forName: NSView.frameDidChangeNotification, object: bar, queue: .main
-            ) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    self.appliedFindBarStyle = nil
-                    self.styleFindBar(colors: EditorColors.resolve(for: self.appState.appearance.colorScheme))
-                }
+    private var findFocusTimer: Timer?
+
+    /// SwiftUI/AppKit can silently drop the find field's firstResponder
+    /// (overlay install, value sync). Heal it unless the writer has recently
+    /// clicked or typed in the body on purpose.
+    func startFindFocusGuard() {
+        stopFindFocusGuard()
+        findFocusTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.appState.findVisible,
+                      let window = self.textView.window,
+                      window.firstResponder === self.textView,
+                      Date().timeIntervalSince(self.textView.lastBodyInput) > 0.6,
+                      let field = self.findFieldInWindow() else { return }
+                window.makeFirstResponder(field)
             }
         }
-        bar.wantsLayer = true
-        bar.layer?.backgroundColor = colors.background.cgColor
-        let ink = colors.text
-        func walk(_ v: NSView) {
-            let name = String(describing: type(of: v))
-            if v is NSVisualEffectView || name.contains("BannerDecoration") {
-                v.isHidden = true
-            }
-            if name.contains("BannerView") || name.contains("TextFinderBar") {
-                v.wantsLayer = true
-                v.layer?.backgroundColor = colors.background.cgColor
-            }
-            if let field = v as? NSTextField {
-                let isLabel = name.contains("ButtonTextField") || name.contains("SegmentItemLabel") || name.contains("SimpleLabel")
-                field.font = NSFont.systemFont(ofSize: 13)
-                field.textColor = ink
-                if isLabel {
-                    field.drawsBackground = false
-                    field.backgroundColor = .clear
-                } else {
-                    field.isBezeled = false
-                    field.drawsBackground = true
-                    field.backgroundColor = colors.selection
-                    field.focusRingType = .none
-                    field.wantsLayer = true
-                    field.layer?.cornerRadius = 6
-                    field.layer?.masksToBounds = true
-                    if let editor = field.currentEditor() as? NSTextView {
-                        editor.drawsBackground = true
-                        editor.backgroundColor = colors.selection
-                        editor.textColor = ink
-                        editor.insertionPointColor = colors.insertionPoint
-                        editor.selectedTextAttributes = [.backgroundColor: colors.selection]
-                        let clip = editor.enclosingScrollView?.contentView ?? editor.superview
-                        clip?.wantsLayer = true
-                        clip?.layer?.backgroundColor = colors.selection.cgColor
-                        clip?.layer?.cornerRadius = 6
-                        clip?.layer?.masksToBounds = true
-                    }
-                    if let search = field as? NSSearchField {
-                        search.placeholderAttributedString = NSAttributedString(
-                            string: search.placeholderString ?? "",
-                            attributes: [.foregroundColor: ink.withAlphaComponent(0.45), .font: NSFont.systemFont(ofSize: 13)]
-                        )
-                    }
-                }
-            }
-            if let button = v as? NSButton {
-                button.contentTintColor = ink
-                button.font = NSFont.systemFont(ofSize: 12)
-                if !button.title.isEmpty {
-                    button.attributedTitle = NSAttributedString(
-                        string: button.title,
-                        attributes: [.foregroundColor: ink, .font: NSFont.systemFont(ofSize: 12)]
-                    )
-                }
-                if [.rounded, .regularSquare, .shadowlessSquare].contains(button.bezelStyle) {
-                    button.bezelStyle = .accessoryBarAction
-                }
-            }
-            if let seg = v as? NSSegmentedControl {
-                seg.segmentStyle = .separated
-                seg.font = NSFont.systemFont(ofSize: 12)
-                for i in 0..<seg.segmentCount {
-                    seg.setImage(seg.image(forSegment: i)?.tinted(with: ink.withAlphaComponent(0.8)), forSegment: i)
-                }
-            }
-            v.subviews.forEach(walk)
-        }
-        walk(bar)
     }
 
-    func showFindBar() {
-        let item = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
-        item.tag = 1 // NSFindPanelActionShowFindPanel
-        textView.performFindPanelAction(item)
+    func stopFindFocusGuard() {
+        findFocusTimer?.invalidate()
+        findFocusTimer = nil
+    }
+
+    private func findFieldInWindow() -> NSTextField? {
+        func walk(_ v: NSView) -> NSTextField? {
+            if let f = v as? NSTextField { return f }
+            for s in v.subviews { if let found = walk(s) { return found } }
+            return nil
+        }
+        return textView.window?.contentView.flatMap(walk)
+    }
+
+    func applyFindHighlights(matches: [NSRange], current: NSRange?, colors: EditorColors) {
+        guard let lm = textView.layoutManager else { return }
+        let full = NSRange(location: 0, length: (textView.string as NSString).length)
+        lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: full)
+        let weaker = colors.selection.withAlphaComponent(0.45)
+        for range in matches where range != current {
+            lm.addTemporaryAttribute(.backgroundColor, value: weaker, forCharacterRange: range)
+        }
+        if let current {
+            lm.addTemporaryAttribute(.backgroundColor, value: colors.selection, forCharacterRange: current)
+        }
+    }
+
+    func clearFindHighlights() {
+        guard let lm = textView.layoutManager else { return }
+        lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: NSRange(location: 0, length: (textView.string as NSString).length))
+    }
+
+    func scrollToRange(_ range: NSRange) {
+        textView.scrollRangeToVisible(range)
+    }
+
+    func restoreScroll(_ y: CGFloat) {
+        scrollView.contentView.scroll(to: NSPoint(x: 0, y: y))
+        scrollView.reflectScrolledClipView(scrollView.contentView)
     }
 
     func focusEditor() {
@@ -401,22 +353,11 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
               window.firstResponder !== textView else { return }
         // While the find bar is open, focus belongs to the writer's search;
         // document clicks still take focus natively through mouseDown.
-        if Self.findBarOpen(in: scrollView) { return }
+        if appState.findVisible { return }
+        #if DEBUG
+        CaretTextView.caretLog.append("focusEditor->tv")
+        #endif
         window.makeFirstResponder(textView)
-    }
-
-    private static func firstTextFieldDescendant(in view: NSView) -> NSTextField? {
-        if let field = view as? NSTextField { return field }
-        for sub in view.subviews {
-            if let found = firstTextFieldDescendant(in: sub) { return found }
-        }
-        return nil
-    }
-
-    private static func findBarOpen(in view: NSView?) -> Bool {
-        guard let view else { return false }
-        if let field = view as? NSTextField, !field.isHidden { return true }
-        return view.subviews.contains { findBarOpen(in: $0) }
     }
 
     func syncDocumentIfNeeded() {
@@ -460,6 +401,7 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         appState.noteKeystroke()
         appState.session.updateText(textView.string)
         appState.updateScriptContext()
+        appState.refreshFindMatches()
         refreshRunFontsAroundCaret()
         syncTypingAttributesToCaret()
         appState.autosave.textDidChange()

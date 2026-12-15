@@ -39,3 +39,9 @@
 "Move to Trash" = "移到垃圾桶";
 "Writing could not be saved" = "寫作未能儲存";
 "OK" = "好";
+
+"No matches" = "無匹配";
+"Previous Match" = "上一個匹配";
+"Next Match" = "下一個匹配";
+"Close Find" = "關閉尋找";
+"Find" = "關閉尋找";

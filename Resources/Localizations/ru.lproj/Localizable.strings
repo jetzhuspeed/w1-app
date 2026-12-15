@@ -39,3 +39,9 @@
 "Move to Trash" = "В Корзину";
 "Writing could not be saved" = "Не удалось сохранить текст";
 "OK" = "ОК";
+
+"No matches" = "Нет совпадений";
+"Previous Match" = "Предыдущее совпадение";
+"Next Match" = "Следующее совпадение";
+"Close Find" = "Закрыть поиск";
+"Find" = "Закрыть поиск";

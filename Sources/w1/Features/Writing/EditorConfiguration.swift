@@ -244,6 +244,11 @@ extension ScriptContext {
 }
 
 struct EditorConfiguration {
+    static func columnWidth(in width: CGFloat, context: ScriptContext, fontSize: CGFloat) -> CGFloat {
+        min(context.columnWidth(fontSize), max(280, width - 96))
+    }
+
+
     let fontSize: CGFloat
     let spacingFactor: CGFloat
     let minimumMargin: CGFloat = 48

@@ -41,7 +41,9 @@ struct RootView: View {
         .background {
             if appState.sidebarVisible {
                 Button("") {
-                    if !appState.searchQuery.isEmpty || appState.searchRequested {
+                    if appState.findVisible {
+                        appState.closeFind()
+                    } else if !appState.searchQuery.isEmpty || appState.searchRequested {
                         appState.clearSearch()
                     } else {
                         appState.closeSidebar()

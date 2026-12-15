@@ -39,3 +39,9 @@
 "Move to Trash" = "Sposta nel Cestino";
 "Writing could not be saved" = "Impossibile salvare il testo";
 "OK" = "OK";
+
+"No matches" = "Nessun risultato";
+"Previous Match" = "Risultato precedente";
+"Next Match" = "Risultato successivo";
+"Close Find" = "Chiudi ricerca";
+"Find" = "Chiudi ricerca";

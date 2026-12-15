@@ -39,3 +39,9 @@
 "Move to Trash" = "ゴミ箱に入れる";
 "Writing could not be saved" = "文章を保存できませんでした";
 "OK" = "OK";
+
+"No matches" = "一致なし";
+"Previous Match" = "前の一致";
+"Next Match" = "次の一致";
+"Close Find" = "検索を閉じる";
+"Find" = "検索を閉じる";

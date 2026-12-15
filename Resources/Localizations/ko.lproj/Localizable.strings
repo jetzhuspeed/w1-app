@@ -39,3 +39,9 @@
 "Move to Trash" = "휴지통으로 이동";
 "Writing could not be saved" = "글을 저장할 수 없습니다";
 "OK" = "확인";
+
+"No matches" = "일치 없음";
+"Previous Match" = "이전 일치";
+"Next Match" = "다음 일치";
+"Close Find" = "찾기 닫기";
+"Find" = "찾기 닫기";

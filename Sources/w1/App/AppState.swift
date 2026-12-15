@@ -200,6 +200,7 @@ final class AppState: ObservableObject {
 
     /// Called before any page switch / quit: save, or clean up empty pages.
     func leaveCurrentPage() {
+        closeFind(restoreFocus: false)
         if session.isDraft {
             // A draft with content must survive the switch even inside the
             // autosave debounce window; only truly empty drafts vanish.
@@ -383,33 +384,45 @@ final class AppState: ObservableObject {
 
     // MARK: - Find
 
-    func showFindBar() {
-        guard let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }) else { return }
-        let textView = (window.firstResponder as? NSTextView) ?? Self.findTextView(in: window.contentView)
-        guard let textView else { return }
-        let item = NSMenuItem(title: "Find", action: nil, keyEquivalent: "")
-        item.tag = 1 // NSFindPanelActionShowFindPanel
-        textView.performFindPanelAction(item)
-        // The bar populates its field a turn after installation; focus once
-        // it exists, retrying once if the field is not ready yet.
-        func focusField() {
-            if let field = Self.findTextField(in: textView.enclosingScrollView) {
-                window.makeFirstResponder(field)
+    @Published var findVisible = false
+    @Published var findQuery = ""
+    @Published var findMatches: [NSRange] = []
+    @Published var findIndex = 0
+    private var findSavedScroll: CGFloat?
+    private var findSavedCaret: Int?
+
+    var findCountLabel: String {
+        if findMatches.isEmpty {
+            return findQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? "" : String(localized: "No matches")
+        }
+        return "\(findIndex + 1) / \(findMatches.count)"
+    }
+
+    func openFind() {
+        AppDelegate.ensureMainWindow()
+        if !findVisible {
+            findSavedScroll = session.scrollY
+            findSavedCaret = session.cursorLocation
+            findVisible = true
+        }
+        refreshFindMatches(resetIndex: true)
+        EditorCoordinator.current?.startFindFocusGuard()
+        // SwiftUI focus alone is unreliable before the window is key; the
+        // bridged NSTextField accepts AppKit firstResponder directly.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.focusFindField()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.focusFindField()
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            EditorCoordinator.current?.styleFindBar(colors: EditorColors.resolve(for: self.appearance.colorScheme))
-            focusField()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                EditorCoordinator.current?.styleFindBar(colors: EditorColors.resolve(for: self.appearance.colorScheme), force: true)
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                if let responder = window.firstResponder as? NSView,
-                   responder.enclosingScrollView !== textView.enclosingScrollView {
-                    focusField()
-                }
-            }
-        }
+    }
+
+    private func focusFindField() {
+        guard findVisible,
+              let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }),
+              let field = Self.findTextField(in: window.contentView) else { return }
+        window.makeFirstResponder(field)
     }
 
     private static func findTextField(in view: NSView?) -> NSTextField? {
@@ -419,6 +432,61 @@ final class AppState: ObservableObject {
             if let found = findTextField(in: sub) { return found }
         }
         return nil
+    }
+
+    func closeFind(restoreFocus: Bool = true) {
+        guard findVisible else { return }
+        findVisible = false
+        findQuery = ""
+        findMatches = []
+        findIndex = 0
+        EditorCoordinator.current?.stopFindFocusGuard()
+        EditorCoordinator.current?.clearFindHighlights()
+        if let scroll = findSavedScroll {
+            EditorCoordinator.current?.restoreScroll(scroll)
+        }
+        findSavedScroll = nil
+        findSavedCaret = nil
+        if restoreFocus {
+            EditorCoordinator.current?.focusEditor()
+        }
+    }
+
+    func findNext() {
+        guard !findMatches.isEmpty else { return }
+        findIndex = (findIndex + 1) % findMatches.count
+        presentCurrentMatch()
+    }
+
+    func findPrevious() {
+        guard !findMatches.isEmpty else { return }
+        findIndex = (findIndex - 1 + findMatches.count) % findMatches.count
+        presentCurrentMatch()
+    }
+
+    func refreshFindMatches(resetIndex: Bool = false) {
+        guard findVisible else { return }
+        defer { DispatchQueue.main.async { [weak self] in self?.focusFindField() } }
+        findMatches = FindEngine.matchRanges(in: session.text, query: findQuery)
+        if resetIndex {
+            let caret = findSavedCaret ?? session.cursorLocation
+            findIndex = findMatches.firstIndex(where: { $0.location >= caret }) ?? 0
+        } else {
+            findIndex = min(findIndex, max(0, findMatches.count - 1))
+        }
+        presentCurrentMatch(scroll: resetIndex)
+    }
+
+    private func presentCurrentMatch(scroll: Bool = true) {
+        let current = findMatches.isEmpty ? nil : findMatches[findIndex]
+        EditorCoordinator.current?.applyFindHighlights(
+            matches: findMatches,
+            current: current,
+            colors: EditorColors.resolve(for: appearance.colorScheme)
+        )
+        if scroll, let current {
+            EditorCoordinator.current?.scrollToRange(current)
+        }
     }
 
     private static func findTextView(in view: NSView?) -> NSTextView? {
