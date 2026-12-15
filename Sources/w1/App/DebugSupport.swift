@@ -369,7 +369,7 @@ enum DebugSupport {
                 }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                if let window = NSApp.windows.first(where: { $0.isVisible && ($0.title.contains("Settings") || $0.title.contains("设置") || ($0.identifier?.rawValue.contains("Settings") ?? false)) }),
+                if let window = NSApp.windows.first(where: { $0.isVisible && (($0.identifier?.rawValue.contains("Settings") ?? false) || $0.title.contains("Settings") || $0.title.contains("设置")) }),
                    let view = window.contentView,
                    let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
                     view.cacheDisplay(in: view.bounds, to: rep)

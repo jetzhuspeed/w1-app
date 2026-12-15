@@ -4,6 +4,17 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     case system
     case en
     case zhHans = "zh-Hans"
+    case zhHant = "zh-Hant"
+    case ja
+    case ko
+    case de
+    case fr
+    case es
+    case pt
+    case it
+    case nl
+    case ru
+    case ar
 
     var id: String { rawValue }
 
@@ -12,6 +23,17 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         case .system: return String(localized: "System Default")
         case .en: return "English"
         case .zhHans: return "简体中文"
+        case .zhHant: return "繁體中文"
+        case .ja: return "日本語"
+        case .ko: return "한국어"
+        case .de: return "Deutsch"
+        case .fr: return "Français"
+        case .es: return "Español"
+        case .pt: return "Português"
+        case .it: return "Italiano"
+        case .nl: return "Nederlands"
+        case .ru: return "Русский"
+        case .ar: return "العربية"
         }
     }
 
@@ -26,7 +48,25 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     }
 
     static var systemPreferred: AppLanguage {
-        (Locale.preferredLanguages.first ?? "en").hasPrefix("zh") ? .zhHans : .en
+        let pref = Locale.preferredLanguages.first ?? "en"
+        if pref.hasPrefix("zh") {
+            let traditional = pref.contains("Hant") || pref.contains("TW")
+                || pref.contains("HK") || pref.contains("MO")
+            return traditional ? .zhHant : .zhHans
+        }
+        switch String(pref.prefix(2)) {
+        case "ja": return .ja
+        case "ko": return .ko
+        case "de": return .de
+        case "fr": return .fr
+        case "es": return .es
+        case "pt": return .pt
+        case "it": return .it
+        case "nl": return .nl
+        case "ru": return .ru
+        case "ar": return .ar
+        default: return .en
+        }
     }
 
     static var effective: AppLanguage {
@@ -36,11 +76,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     static var needsRestart: Bool { effective != running }
 
     static var locale: Locale {
-        switch effective {
-        case .system: return Locale.current
-        case .en: return Locale(identifier: "en")
-        case .zhHans: return Locale(identifier: "zh-Hans")
-        }
+        effective == .system ? Locale.current : Locale(identifier: effective.rawValue)
     }
 
     func apply() {
