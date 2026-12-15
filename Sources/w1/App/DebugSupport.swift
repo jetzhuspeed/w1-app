@@ -41,6 +41,10 @@ enum DebugSupport {
             dumpWindow()
         case "insert":
             insertSampleText()
+        case "insertfile":
+            if let tv = editorTextView(), let text = try? String(contentsOfFile: "/tmp/w1-insert.txt", encoding: .utf8) {
+                tv.insertText(text, replacementRange: tv.selectedRange())
+            }
         case "backspace":
             (NSApp.keyWindow?.firstResponder as? NSTextView)?.deleteBackward(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { dumpWindow() }
@@ -145,6 +149,46 @@ enum DebugSupport {
                 AppState.shared.setLineSpacing(preset)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { dumpWindow() }
+        case "clickend":
+            if let c = EditorCoordinator.current, let tv = c.textView, let lm = tv.layoutManager, let tc = tv.textContainer, let window = tv.window {
+                lm.ensureLayout(for: tc)
+                let ns = tv.string as NSString
+                var wrapEnd = -1
+                var usedRect = NSRect.zero
+                var fragRect = NSRect.zero
+                var glyph = 0
+                let total = lm.numberOfGlyphs
+                while glyph < total {
+                    var range = NSRange()
+                    fragRect = lm.lineFragmentRect(forGlyphAt: glyph, effectiveRange: &range)
+                    let chars = lm.characterRange(forGlyphRange: range, actualGlyphRange: nil)
+                    let lastChar = chars.location + chars.length - 1
+                    if lastChar < ns.length - 1 && ns.character(at: lastChar) != 10 {
+                        wrapEnd = lastChar + 1
+                        usedRect = lm.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
+                        break
+                    }
+                    glyph = NSMaxRange(range)
+                }
+                var report = "wrapEnd=\(wrapEnd)\n"
+                if wrapEnd > 0 {
+                    let point = NSPoint(x: usedRect.maxX + tv.textContainerInset.width + 4,
+                                        y: fragRect.midY + tv.textContainerInset.height)
+                    let inWindow = tv.convert(point, to: nil)
+                    let up = NSEvent.mouseEvent(with: .leftMouseUp, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime + 0.05, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 0)
+                    let down = NSEvent.mouseEvent(with: .leftMouseDown, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+                    if let up, let down {
+                        NSApp.postEvent(up, atStart: false)
+                        tv.mouseDown(with: down)
+                    }
+                    report += "loc=\(tv.selectedRange().location) affinity=\(tv.selectionAffinity.rawValue) (0=upstream,1=downstream)\n"
+                }
+                window.makeKeyAndOrderFront(nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                    report += "caretRect=\(tv.lastCaretRect)\n"
+                    try? report.write(toFile: "/tmp/w1-clickend.txt", atomically: true, encoding: .utf8)
+                }
+            }
         case "clickprobe":
             if let c = EditorCoordinator.current, let tv = c.textView {
                 let y = tv.textContainerInset.height + 10
