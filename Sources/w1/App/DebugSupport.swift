@@ -333,14 +333,23 @@ enum DebugSupport {
                 probe(barPoint, "icon", 3.2)
             }
         case let command where command.hasPrefix("typeloop"):
-            let n = Int(String(command.dropFirst("typeloop".count)).trimmingCharacters(in: .whitespaces)) ?? 20
+            let parts = String(command.dropFirst("typeloop".count)).split(separator: " ")
+            let n = Int(parts.first ?? "20") ?? 20
+            let ch = parts.count > 1 ? String(parts[1]) : "x"
             guard let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView) else { break }
             tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
             for i in 0..<n {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(i)) {
-                    tv.insertText("x", replacementRange: tv.selectedRange())
+                    tv.insertText(ch, replacementRange: tv.selectedRange())
                 }
             }
+        case "cleartv":
+            if let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView) {
+                tv.string = ""
+            }
+        case "savestate":
+            let report = "error=\(AppState.shared.saveErrorMessage ?? "nil") tvLen=\(Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView)?.string.count ?? -1)\n"
+            try? report.write(toFile: "/tmp/w1-savestate.txt", atomically: true, encoding: .utf8)
         case "conflictlog":
             try? CaretTextView.caretLog.filter { $0.hasPrefix("extcheck") }.suffix(30).joined(separator: "\n").write(toFile: "/tmp/w1-conflictlog.txt", atomically: true, encoding: .utf8)
         case "findopen":

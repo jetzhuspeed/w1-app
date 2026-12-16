@@ -73,6 +73,7 @@ final class AppState: ObservableObject {
         self.autosave = AutosaveCoordinator(session: session, storeProvider: { store })
         autosave.storeProvider = { [weak self] in self?.store ?? store }
         autosave.onSaved = { [weak self] _ in
+            self?.saveErrorMessage = nil
             self?.refreshPages()
             self?.watchCurrentFile()
         }
@@ -135,7 +136,9 @@ final class AppState: ObservableObject {
     /// content overwrites it; mtime-only touches are ignored.
     private func preserveExternalEdit(at url: URL, localText: String) {
         guard !session.isDraft else { return }
-        let diskText = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        // A missing file is an external delete, not an edit: nothing to
+        // preserve; the next save recreates it from the session.
+        guard let diskText = try? String(contentsOf: url, encoding: .utf8) else { return }
         guard diskText != localText, diskText != session.lastSavedText else { return }
         let pageDate = LogicalDay.filenameParts(url.lastPathComponent)?.date ?? todayLogical
         let base = "\(pageDate)(conflict)"

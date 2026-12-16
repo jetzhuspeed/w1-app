@@ -61,6 +61,7 @@ final class AutosaveCoordinator {
                 return true
             } catch {
                 onSaveFailure?(error.localizedDescription)
+                textDidChange()
                 return false
             }
         }
@@ -74,6 +75,7 @@ final class AutosaveCoordinator {
             return true
         } catch {
             onSaveFailure?(error.localizedDescription)
+            textDidChange()
             return false
         }
     }
