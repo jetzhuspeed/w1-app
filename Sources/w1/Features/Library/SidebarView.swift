@@ -21,6 +21,10 @@ struct SidebarView: View {
         }
     }
 
+    private var favoritePages: [PageInfo] {
+        filteredPages.filter { appState.isFavorite($0) }
+    }
+
     private var groups: [(date: String, pages: [PageInfo])] {
         var dates = Set(filteredPages.map(\.date))
         if appState.session.isDraft { dates.insert(appState.session.draftDate) }
@@ -60,6 +64,21 @@ struct SidebarView: View {
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
+                    if !favoritePages.isEmpty {
+                        Text("Favorites")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                            .padding(.top, 16)
+                            .padding(.bottom, 4)
+                            .padding(.horizontal, 16)
+
+                        // Distinct id space from the date groups: LazyVStack renders
+                        // duplicate Identifiable ids across ForEachs as empty space.
+                        ForEach(favoritePages, id: \.url.lastPathComponent) { page in
+                            row(for: page)
+                        }
+                    }
+
                     ForEach(groups, id: \.date) { group in
                         Text(PageLibrary.groupTitle(for: group.date))
                             .font(.system(size: 10, weight: .semibold))
@@ -73,11 +92,7 @@ struct SidebarView: View {
                         }
 
                         ForEach(group.pages) { page in
-                            SidebarRow(page: page, query: query, colors: colors) {
-                                appState.openPage(page)
-                            } onDelete: {
-                                appState.deletePage(page)
-                            }
+                            row(for: page)
                         }
                     }
                 }
@@ -90,6 +105,14 @@ struct SidebarView: View {
         }
         .onChange(of: appState.searchRequested) { requested in
             if requested { searchFocused = true }
+        }
+    }
+
+    private func row(for page: PageInfo) -> some View {
+        SidebarRow(page: page, query: query, colors: colors) {
+            appState.openPage(page)
+        } onDelete: {
+            appState.deletePage(page)
         }
     }
 }
@@ -135,6 +158,11 @@ private struct SidebarRow: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .contextMenu {
+            if appState.isFavorite(page) {
+                Button("Remove from Favorites") { appState.toggleFavorite(page) }
+            } else {
+                Button("Add to Favorites") { appState.toggleFavorite(page) }
+            }
             Button("Move to Trash", action: onDelete)
         }
     }

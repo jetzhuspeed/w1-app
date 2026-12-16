@@ -410,6 +410,37 @@ enum DebugSupport {
             let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView)
             let report = "visible=\(AppState.shared.findVisible) query=\(AppState.shared.findQuery) count=\(AppState.shared.findMatches.count) index=\(AppState.shared.findIndex) label=\(AppState.shared.findCountLabel) tvLen=\(tv?.string.count ?? -1) queryDebug=\(AppState.shared.findQuery.debugDescription) responder=\(tv?.window?.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") caret=\(AppState.shared.session.cursorLocation) scroll=\(Int(AppState.shared.session.scrollY))\n"
             try? report.write(toFile: "/tmp/w1-findstate.txt", atomically: true, encoding: .utf8)
+        case let command where command.hasPrefix("rightclick "):
+            let parts = command.split(separator: " ")
+            guard parts.count == 3, let x = Double(parts[1]), let y = Double(parts[2]),
+                  let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }) else { break }
+            let location = NSPoint(x: x, y: window.frame.height - y)
+            let t = ProcessInfo.processInfo.systemUptime
+            for type in [NSEvent.EventType.rightMouseDown, .rightMouseUp] {
+                if let event = NSEvent.mouseEvent(with: type, location: location, modifierFlags: [], timestamp: t, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                    NSApp.postEvent(event, atStart: false)
+                }
+            }
+            if let button = window.standardWindowButton(.closeButton) {
+                try? "window=\(window.frame) close=\(button.frame)\n".write(toFile: "/tmp/w1-clickmap.txt", atomically: true, encoding: .utf8)
+            }
+        case let command where command.hasPrefix("fav "):
+            let name = String(command.dropFirst(4)).trimmingCharacters(in: .whitespaces)
+            if let page = AppState.shared.pages.first(where: { $0.url.lastPathComponent == name }) {
+                AppState.shared.toggleFavorite(page)
+            }
+        // Physical cursor hover pre-highlights an item, so arrow+Return only
+        // lands on item 1 when the cursor is not over the menu.
+        case "menukey":
+            guard let menu = NSApp.windows.first(where: { String(describing: type(of: $0)).contains("MenuWindow") }) else { break }
+            let t = ProcessInfo.processInfo.systemUptime
+            for (code, chars) in [(UInt16(125), "\u{f900}"), (UInt16(36), "\r")] {
+                for type in [NSEvent.EventType.keyDown, .keyUp] {
+                    if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: t, windowNumber: menu.windowNumber, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code) {
+                        NSApp.postEvent(event, atStart: false)
+                    }
+                }
+            }
         case let command where command.hasPrefix("findkey"):
             let kind = String(command.dropFirst("findkey".count)).trimmingCharacters(in: .whitespaces)
             guard let window = (NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible })) else { break }

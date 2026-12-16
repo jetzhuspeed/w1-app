@@ -9,6 +9,7 @@ enum AppStateStore {
         static let dayStartHour = "dayStartHour"
         static let textSize = "textSize"
         static let lineSpacing = "lineSpacing"
+        static let favoritePageNames = "favoritePageNames"
     }
 
     static var appearance: AppearanceMode? {
@@ -40,5 +41,10 @@ enum AppStateStore {
             return value ?? 4
         }
         set { defaults.set(newValue, forKey: Key.dayStartHour) }
+    }
+
+    static var favoritePageNames: [String] {
+        get { defaults.stringArray(forKey: Key.favoritePageNames) ?? [] }
+        set { defaults.set(newValue, forKey: Key.favoritePageNames) }
     }
 }

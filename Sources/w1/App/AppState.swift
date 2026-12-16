@@ -14,6 +14,7 @@ final class AppState: ObservableObject {
     @Published var isFullscreen = false
     @Published var topFadeVisible = false
     @Published var pages: [PageInfo] = []
+    @Published private(set) var favoritePageNames: [String] = AppStateStore.favoritePageNames
     @Published var dayStartHour: Int
     @Published var scriptContext: ScriptContext = .latin
     @Published var folderAccessible = true
@@ -300,6 +301,22 @@ final class AppState: ObservableObject {
     }
 
     var trashUndoCount: Int { trashUndoStack.count }
+
+    func isFavorite(_ page: PageInfo) -> Bool {
+        favoritePageNames.contains(page.url.lastPathComponent)
+    }
+
+    // Favorites key on filename, not full path, so they survive folder moves.
+    // Names of vanished files stay stored but render nothing until the file returns.
+    func toggleFavorite(_ page: PageInfo) {
+        let name = page.url.lastPathComponent
+        if let index = favoritePageNames.firstIndex(of: name) {
+            favoritePageNames.remove(at: index)
+        } else {
+            favoritePageNames.append(name)
+        }
+        AppStateStore.favoritePageNames = favoritePageNames
+    }
 
     var currentTextView: NSTextView? {
         let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible })

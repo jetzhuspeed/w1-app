@@ -48,3 +48,6 @@
 "Find" = "検索を閉じる";
 
 "Writing folder is missing or moved. Choose another in Settings." = "執筆フォルダが見つからないか移動されています。設定で別のフォルダを選択してください。";
+"Favorites" = "お気に入り";
+"Add to Favorites" = "お気に入りに追加";
+"Remove from Favorites" = "お気に入りから削除";

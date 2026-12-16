@@ -48,3 +48,6 @@
 "Find" = "Закрыть поиск";
 
 "Writing folder is missing or moved. Choose another in Settings." = "Папка для текстов отсутствует или перемещена. Выберите другую в настройках.";
+"Favorites" = "Избранное";
+"Add to Favorites" = "Добавить в избранное";
+"Remove from Favorites" = "Убрать из избранного";

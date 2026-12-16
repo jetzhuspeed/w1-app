@@ -47,3 +47,6 @@
 "Find" = "关闭查找";
 
 "Writing folder is missing or moved. Choose another in Settings." = "写作文件夹缺失或已被移动。请在设置中另选一个。";
+"Favorites" = "收藏";
+"Add to Favorites" = "加入收藏";
+"Remove from Favorites" = "移出收藏";

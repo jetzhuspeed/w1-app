@@ -48,3 +48,6 @@
 "Find" = "Chiudi ricerca";
 
 "Writing folder is missing or moved. Choose another in Settings." = "La cartella di scrittura manca o è stata spostata. Scegline un'altra in Impostazioni.";
+"Favorites" = "Preferiti";
+"Add to Favorites" = "Aggiungi ai preferiti";
+"Remove from Favorites" = "Rimuovi dai preferiti";
