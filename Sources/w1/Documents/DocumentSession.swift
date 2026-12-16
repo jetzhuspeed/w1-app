@@ -22,6 +22,7 @@ final class DocumentSession: ObservableObject {
     init(document: WritingDocument) {
         self.document = document
         self.text = document.content
+        self.lastSavedText = document.content
     }
 
     func load(_ document: WritingDocument, restoreCursor: Int? = nil, restoreScroll: CGFloat? = nil) {
