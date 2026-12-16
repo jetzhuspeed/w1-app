@@ -20,16 +20,6 @@ struct RootView: View {
             }
             .animation(.easeOut(duration: 0.18), value: appState.sidebarVisible)
 
-            if appState.topFadeVisible {
-                LinearGradient(
-                    colors: [Color(nsColor: colors.background), Color(nsColor: colors.background).opacity(0)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: appState.configuration.fullscreenFadeHeight)
-                .allowsHitTesting(false)
-                .transition(.opacity)
-            }
         }
         .onAppear {
             AppDelegate.openWindowAction = { id in openWindow(id: id) }
