@@ -5,8 +5,14 @@ cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
 APP="build/w.1.app"
 
-swift build -c "$CONFIG"
-BIN="$(swift build -c "$CONFIG" --show-bin-path)/w1"
+# Release ships a universal binary (Apple Silicon + Intel); debug stays native for fast iteration.
+if [ "$CONFIG" = "release" ]; then
+  swift build -c "$CONFIG" --arch arm64 --arch x86_64
+  BIN="$(swift build -c "$CONFIG" --arch arm64 --arch x86_64 --show-bin-path)/w1"
+else
+  swift build -c "$CONFIG"
+  BIN="$(swift build -c "$CONFIG" --show-bin-path)/w1"
+fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
