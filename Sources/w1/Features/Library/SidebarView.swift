@@ -181,19 +181,25 @@ private struct DraftPlaceholderRow: View {
     var body: some View {
         if query.isEmpty && session.isDraft &&
             session.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            Text("New Writing")
-                .font(.system(size: 13))
-                .foregroundStyle(.tertiary)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.primary.opacity(0.08))
-                )
-                .padding(.horizontal, 8)
-                .accessibilityLabel("New Writing")
+            // Same two-line metrics as SidebarRow so the highlight block matches real rows' height.
+            VStack(alignment: .leading, spacing: 2) {
+                Text("New Writing")
+                    .font(.system(size: 13))
+                    .lineLimit(1)
+                    .foregroundStyle(.tertiary)
+                Text(" ")
+                    .font(.system(size: 11))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color.primary.opacity(0.08))
+            )
+            .padding(.horizontal, 8)
+            .accessibilityLabel("New Writing")
         }
     }
 }
