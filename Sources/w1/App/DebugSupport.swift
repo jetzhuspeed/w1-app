@@ -352,6 +352,38 @@ enum DebugSupport {
             try? report.write(toFile: "/tmp/w1-savestate.txt", atomically: true, encoding: .utf8)
         case "conflictlog":
             try? CaretTextView.caretLog.filter { $0.hasPrefix("extcheck") }.suffix(30).joined(separator: "\n").write(toFile: "/tmp/w1-conflictlog.txt", atomically: true, encoding: .utf8)
+        case "perfreport":
+            var report = ""
+            for i in 0..<3 {
+                let t0 = Date()
+                let pages = PageLibrary.scan(folderURL: AppState.shared.store.folderURL, startHour: AppState.shared.dayStartHour)
+                report += "scan\(i)=\(String(format: "%.1f", Date().timeIntervalSince(t0) * 1000))ms pages=\(pages.count)\n"
+            }
+            var info = mach_task_basic_info()
+            var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size / MemoryLayout<natural_t>.size)
+            let kr = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                    task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+                }
+            }
+            report += "mem=\(kr == KERN_SUCCESS ? Int(info.resident_size) / 1048576 : -1)MB\n"
+            try? report.write(toFile: "/tmp/w1-perfreport.txt", atomically: true, encoding: .utf8)
+        case "perfloop":
+            guard let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView) else { break }
+            tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+            let t0 = Date()
+            for _ in 0..<100 {
+                tv.insertText("x", replacementRange: tv.selectedRange())
+            }
+            let ms = Date().timeIntervalSince(t0) * 1000
+            try? "insert100=\(String(format: "%.1f", ms))ms\n".write(toFile: "/tmp/w1-perfloop.txt", atomically: true, encoding: .utf8)
+        case "perfsidebar":
+            let t0 = Date()
+            AppState.shared.openYourWriting()
+            let ms = Date().timeIntervalSince(t0) * 1000
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                try? "openSidebar=\(String(format: "%.1f", ms))ms\n".write(toFile: "/tmp/w1-perfsidebar.txt", atomically: true, encoding: .utf8)
+            }
         case "findopen":
             AppState.shared.openFind()
         case let command where command.hasPrefix("findquery"):
