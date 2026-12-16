@@ -68,6 +68,10 @@ struct SidebarView: View {
                             .padding(.bottom, 4)
                             .padding(.horizontal, 16)
 
+                        if appState.session.isDraft && group.date == appState.session.draftDate {
+                            DraftPlaceholderRow(session: appState.session, query: query)
+                        }
+
                         ForEach(group.pages) { page in
                             SidebarRow(page: page, query: query, colors: colors) {
                                 appState.openPage(page)
@@ -165,6 +169,32 @@ private struct SidebarRow: View {
         var text = String(page.content[start..<end])
         if start > page.content.startIndex { text = "…" + text }
         return text.replacingOccurrences(of: "\n", with: " ")
+    }
+}
+
+private struct DraftPlaceholderRow: View {
+    // Observes the session directly so the row disappears on the first keystroke,
+    // without waiting for an AppState publish (autosave).
+    @ObservedObject var session: DocumentSession
+    let query: String
+
+    var body: some View {
+        if query.isEmpty && session.isDraft &&
+            session.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            Text("New Writing")
+                .font(.system(size: 13))
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color.primary.opacity(0.08))
+                )
+                .padding(.horizontal, 8)
+                .accessibilityLabel("New Writing")
+        }
     }
 }
 
