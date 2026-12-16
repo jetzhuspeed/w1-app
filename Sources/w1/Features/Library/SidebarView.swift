@@ -31,8 +31,9 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 4) {
                 Spacer()
+                SidebarNewButton()
                 SidebarCloseButton()
             }
             .padding(.horizontal, 12)
@@ -164,6 +165,33 @@ private struct SidebarRow: View {
         var text = String(page.content[start..<end])
         if start > page.content.startIndex { text = "…" + text }
         return text.replacingOccurrences(of: "\n", with: " ")
+    }
+}
+
+private struct SidebarNewButton: View {
+    @EnvironmentObject var appState: AppState
+    @State private var isHovered = false
+
+    var body: some View {
+        Button {
+            appState.newDraft()
+        } label: {
+            Image(systemName: "square.and.pencil")
+                .font(.system(size: 13, weight: .light))
+                // Align the pencil's square body with sidebar.left's rectangle; the tip extends above.
+                .offset(y: -1.125)
+                .foregroundStyle(isHovered ? .secondary : .tertiary)
+                .frame(width: 24, height: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(Color.primary.opacity(isHovered ? 0.06 : 0))
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help("New Writing (⌘N)")
+        .accessibilityLabel("New Writing")
     }
 }
 
