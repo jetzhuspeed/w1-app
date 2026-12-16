@@ -328,12 +328,14 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
         guard let lm = textView.layoutManager else { return }
         let full = NSRange(location: 0, length: (textView.string as NSString).length)
         lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: full)
+        lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: full)
         let weaker = colors.selection.withAlphaComponent(0.45)
         for range in matches where range != current {
             lm.addTemporaryAttribute(.backgroundColor, value: weaker, forCharacterRange: range)
         }
         if let current {
-            lm.addTemporaryAttribute(.backgroundColor, value: colors.selection, forCharacterRange: current)
+            lm.addTemporaryAttribute(.backgroundColor, value: colors.findMatchBackground, forCharacterRange: current)
+            lm.addTemporaryAttribute(.foregroundColor, value: colors.findMatchText, forCharacterRange: current)
         }
     }
 
@@ -346,7 +348,9 @@ final class EditorCoordinator: NSObject, NSTextViewDelegate {
 
     func clearFindHighlights() {
         guard let lm = textView.layoutManager else { return }
-        lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: NSRange(location: 0, length: (textView.string as NSString).length))
+        let full = NSRange(location: 0, length: (textView.string as NSString).length)
+        lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: full)
+        lm.removeTemporaryAttribute(.foregroundColor, forCharacterRange: full)
     }
 
     func scrollToRange(_ range: NSRange) {

@@ -85,7 +85,11 @@ struct FindFieldView: NSViewRepresentable {
         }
         context.coordinator.underlineView?.layer?.backgroundColor = focusedUnderline.cgColor
         context.coordinator.selectionColor = selection
-        (field.currentEditor() as? NSTextView)?.selectedTextAttributes = [.backgroundColor: selection]
+        context.coordinator.inkColor = ink
+        if let editor = field.currentEditor() as? NSTextView {
+            editor.selectedTextAttributes = [.backgroundColor: selection]
+            editor.insertionPointColor = ink
+        }
     }
 
     final class Coordinator: NSObject, NSTextFieldDelegate {
@@ -94,6 +98,7 @@ struct FindFieldView: NSViewRepresentable {
         weak var container: NSView?
         weak var underlineView: NSView?
         var selectionColor: NSColor = .selectedTextBackgroundColor
+        var inkColor: NSColor = .textColor
 
         init(appState: AppState) { self.appState = appState }
 

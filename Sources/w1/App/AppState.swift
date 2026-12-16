@@ -464,6 +464,11 @@ final class AppState: ObservableObject {
             return
         }
         window.makeFirstResponder(field)
+        if let editor = field.currentEditor() as? NSTextView {
+            let colors = EditorColors.resolve(for: appearance.colorScheme)
+            editor.selectedTextAttributes = [.backgroundColor: colors.selection]
+            editor.insertionPointColor = colors.text
+        }
     }
 
     private static func findTextField(in view: NSView?) -> NSTextField? {

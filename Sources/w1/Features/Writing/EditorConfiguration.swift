@@ -27,6 +27,8 @@ struct EditorColors {
     let text: NSColor
     let insertionPoint: NSColor
     let selection: NSColor
+    let findMatchBackground: NSColor
+    let findMatchText: NSColor
 
     static func resolve(for scheme: ColorScheme) -> EditorColors {
         switch scheme {
@@ -35,14 +37,18 @@ struct EditorColors {
                 background: NSColor(srgbRed: 0x1C / 255, green: 0x1B / 255, blue: 0x19 / 255, alpha: 1),
                 text: NSColor(srgbRed: 0xD8 / 255, green: 0xD2 / 255, blue: 0xC4 / 255, alpha: 1),
                 insertionPoint: NSColor(srgbRed: 0xD8 / 255, green: 0xD2 / 255, blue: 0xC4 / 255, alpha: 1),
-                selection: NSColor(srgbRed: 0x34 / 255, green: 0x31 / 255, blue: 0x2C / 255, alpha: 1)
+                selection: NSColor(srgbRed: 0x34 / 255, green: 0x31 / 255, blue: 0x2C / 255, alpha: 1),
+                findMatchBackground: NSColor(srgbRed: 0x8A / 255, green: 0x73 / 255, blue: 0x48 / 255, alpha: 1),
+                findMatchText: NSColor(srgbRed: 0xFF / 255, green: 0xF7 / 255, blue: 0xE6 / 255, alpha: 1)
             )
         default:
             return EditorColors(
                 background: NSColor(srgbRed: 0xF5 / 255, green: 0xF0 / 255, blue: 0xE6 / 255, alpha: 1),
                 text: NSColor(srgbRed: 0x3A / 255, green: 0x36 / 255, blue: 0x31 / 255, alpha: 1),
                 insertionPoint: NSColor(srgbRed: 0x3A / 255, green: 0x36 / 255, blue: 0x31 / 255, alpha: 1),
-                selection: NSColor(srgbRed: 0xE6 / 255, green: 0xDC / 255, blue: 0xC8 / 255, alpha: 1)
+                selection: NSColor(srgbRed: 0xE6 / 255, green: 0xDC / 255, blue: 0xC8 / 255, alpha: 1),
+                findMatchBackground: NSColor(srgbRed: 0xE7 / 255, green: 0xD3 / 255, blue: 0xA3 / 255, alpha: 1),
+                findMatchText: NSColor(srgbRed: 0x2B / 255, green: 0x27 / 255, blue: 0x22 / 255, alpha: 1)
             )
         }
     }
