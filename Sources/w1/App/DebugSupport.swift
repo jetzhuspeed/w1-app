@@ -6,7 +6,12 @@ import AppKit
 // dump | insert | backspace | library | new | fullscreen | scrollup | probe | hittest
 @MainActor
 enum DebugSupport {
-    private static let commandURL = URL(fileURLWithPath: "/tmp/w1-command.txt")
+    private static let commandURL: URL = {
+        if let suffix = ProcessInfo.processInfo.environment["W1_CMD_SUFFIX"] {
+            return URL(fileURLWithPath: "/tmp/w1-command-\(suffix).txt")
+        }
+        return URL(fileURLWithPath: "/tmp/w1-command.txt")
+    }()
     private static var source: DispatchSourceTimer?
     private static var activity: NSObjectProtocol?
     private static var ticks = 0
@@ -384,6 +389,9 @@ enum DebugSupport {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 try? "openSidebar=\(String(format: "%.1f", ms))ms\n".write(toFile: "/tmp/w1-perfsidebar.txt", atomically: true, encoding: .utf8)
             }
+        case "sessionpath":
+            let report = "doc=\(AppState.shared.session.document.fileURL.lastPathComponent) folder=\(AppState.shared.store.folderURL.path) accessible=\(AppState.shared.folderAccessible) draft=\(AppState.shared.session.isDraft) tvLen=\(Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView)?.string.count ?? -1)\n"
+            try? report.write(toFile: "/tmp/w1-sessionpath\(ProcessInfo.processInfo.environment["W1_CMD_SUFFIX"] ?? "").txt", atomically: true, encoding: .utf8)
         case "findopen":
             AppState.shared.openFind()
         case let command where command.hasPrefix("findquery"):
