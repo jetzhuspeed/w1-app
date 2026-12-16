@@ -34,6 +34,14 @@ final class CaretTextView: NSTextView {
 
     override func keyDown(with event: NSEvent) {
         lastBodyInput = Date()
+        if (event.keyCode == 36 || event.keyCode == 76),
+           event.modifierFlags.intersection([.shift, .command, .option, .control]) == [.shift],
+           !hasMarkedText() {
+            // Soft break (U+2028): stays inside the paragraph, so the
+            // paragraph gap applies only to Enter's hard newline.
+            insertLineBreak(nil)
+            return
+        }
         super.keyDown(with: event)
     }
 
