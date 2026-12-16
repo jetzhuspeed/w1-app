@@ -332,6 +332,17 @@ enum DebugSupport {
                 let barPoint = NSPoint(x: 40, y: window.frame.height - 45)
                 probe(barPoint, "icon", 3.2)
             }
+        case let command where command.hasPrefix("typeloop"):
+            let n = Int(String(command.dropFirst("typeloop".count)).trimmingCharacters(in: .whitespaces)) ?? 20
+            guard let tv = Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView) else { break }
+            tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+            for i in 0..<n {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(i)) {
+                    tv.insertText("x", replacementRange: tv.selectedRange())
+                }
+            }
+        case "conflictlog":
+            try? CaretTextView.caretLog.filter { $0.hasPrefix("extcheck") }.suffix(30).joined(separator: "\n").write(toFile: "/tmp/w1-conflictlog.txt", atomically: true, encoding: .utf8)
         case "findopen":
             AppState.shared.openFind()
         case let command where command.hasPrefix("findquery"):

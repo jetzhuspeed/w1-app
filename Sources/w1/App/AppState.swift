@@ -77,6 +77,9 @@ final class AppState: ObservableObject {
             self?.watchCurrentFile()
         }
         autosave.onSaveFailure = { [weak self] message in self?.saveErrorMessage = message }
+        autosave.beforeSave = { [weak self] url, text in
+            self?.preserveExternalEdit(at: url, localText: text)
+        }
         startWatcher()
         watchCurrentFile()
         objectWillChange.sink { _ in
@@ -128,6 +131,27 @@ final class AppState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
     }
 
+    /// Preserve a genuine external edit as a conflict copy before local
+    /// content overwrites it; mtime-only touches are ignored.
+    private func preserveExternalEdit(at url: URL, localText: String) {
+        guard !session.isDraft else { return }
+        let diskText = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        guard diskText != localText, diskText != session.lastSavedText else { return }
+        let pageDate = LogicalDay.filenameParts(url.lastPathComponent)?.date ?? todayLogical
+        let base = "\(pageDate)(conflict)"
+        var conflictURL = store.folderURL.appendingPathComponent(base).appendingPathExtension("md")
+        var index = 2
+        while FileManager.default.fileExists(atPath: conflictURL.path) {
+            conflictURL = store.folderURL
+                .appendingPathComponent("\(base)-\(index)")
+                .appendingPathExtension("md")
+            index += 1
+        }
+        try? diskText.data(using: .utf8)?.write(to: conflictURL, options: .atomic)
+        session.noteExternalBaseline(diskText)
+        refreshPages()
+    }
+
     private func checkExternalModification() {
         guard !session.isDraft else { return }
         let url = session.document.fileURL
@@ -138,11 +162,17 @@ final class AppState: ObservableObject {
             openToday()
             return
         }
-        guard modified != session.document.lastModified else { return }
+        #if DEBUG
+        let fmModified = (try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate]) as? Date
+        CaretTextView.caretLog.append("extcheck disk=\(modified.timeIntervalSince1970) fm=\(fmModified?.timeIntervalSince1970 ?? -1) doc=\(session.document.lastModified.timeIntervalSince1970) dirty=\(session.isDirty)")
+        #endif
+        let diskText = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+        // mtime-only touches (sync services, atomic-write races) are not
+        // external edits; compare content instead of timestamps.
+        if diskText == session.text || diskText == session.lastSavedText { return }
         if session.isDirty {
-            // Local wins; preserve the external version as a conflict copy.
-            let external = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-            autosave.saveNow()
+            // Local wins; preserve the external version as a conflict copy,
+            // once per genuine external change.
             let pageDate = LogicalDay.filenameParts(url.lastPathComponent)?.date ?? todayLogical
             let base = "\(pageDate)(conflict)"
             var conflictURL = store.folderURL.appendingPathComponent(base).appendingPathExtension("md")
@@ -153,7 +183,9 @@ final class AppState: ObservableObject {
                     .appendingPathExtension("md")
                 index += 1
             }
-            try? external.data(using: .utf8)?.write(to: conflictURL, options: .atomic)
+            try? diskText.data(using: .utf8)?.write(to: conflictURL, options: .atomic)
+            session.noteExternalBaseline(diskText)
+            autosave.saveNow()
             refreshPages()
         } else {
             let cursor = session.cursorLocation

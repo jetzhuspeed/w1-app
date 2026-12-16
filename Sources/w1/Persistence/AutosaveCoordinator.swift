@@ -6,6 +6,9 @@ final class AutosaveCoordinator {
     var storeProvider: () -> DocumentStore
 
     var onSaved: ((URL) -> Void)?
+    /// Runs before any write so external edits are preserved even when a
+    /// safety save would otherwise overwrite them first.
+    var beforeSave: ((URL, String) -> Void)?
     var onSaveFailure: ((String) -> Void)?
 
     let debounceInterval: TimeInterval = 1.0
@@ -63,6 +66,7 @@ final class AutosaveCoordinator {
         }
 
         let url = session.document.fileURL
+        beforeSave?(url, session.text)
         do {
             try store.write(session.text, to: url)
             session.markSaved(as: savedDocument(at: url, store: store))

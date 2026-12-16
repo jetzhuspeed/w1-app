@@ -6,6 +6,9 @@ final class DocumentSession: ObservableObject {
     @Published private(set) var document: WritingDocument
     @Published private(set) var text: String
     private(set) var isDirty = false
+    /// Last content known to be on disk; lets the watcher ignore mtime-only
+    /// touches (sync services) instead of spawning conflict copies.
+    private(set) var lastSavedText = ""
     var isDraft = false
     var draftDate = ""
 
@@ -25,6 +28,7 @@ final class DocumentSession: ObservableObject {
         self.loadID = UUID()
         self.document = document
         self.text = document.content
+        self.lastSavedText = document.content
         self.isDirty = false
         self.isDraft = false
         self.cursorLocation = restoreCursor ?? 0
@@ -47,8 +51,13 @@ final class DocumentSession: ObservableObject {
 
     func markSaved(as document: WritingDocument) {
         self.document = document
+        lastSavedText = document.content
         isDirty = false
         isDraft = false
+    }
+
+    func noteExternalBaseline(_ text: String) {
+        lastSavedText = text
     }
 
     func consumeRestoreState() {
