@@ -945,6 +945,7 @@ enum DebugSupport {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { dumpWindow() }
         case let command where command.hasPrefix("openpage "):
+            AppState.shared.refreshPages()
             let name = String(command.dropFirst("openpage ".count))
             if let page = AppState.shared.pages.first(where: { $0.url.lastPathComponent == name }) {
                 AppState.shared.openPage(page)
