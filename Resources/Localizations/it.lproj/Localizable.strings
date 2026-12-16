@@ -45,3 +45,5 @@
 "Next Match" = "Risultato successivo";
 "Close Find" = "Chiudi ricerca";
 "Find" = "Chiudi ricerca";
+
+"Writing folder is missing or moved. Choose another in Settings." = "La cartella di scrittura manca o è stata spostata. Scegline un'altra in Impostazioni.";

@@ -44,7 +44,8 @@ final class AppState: ObservableObject {
     }
 
     private init() {
-        let store = DocumentStore(folderURL: WritingFolderStore.resolve())
+        let resolvedFolder = WritingFolderStore.resolve()
+        let store = DocumentStore(folderURL: resolvedFolder, createIfMissing: resolvedFolder == WritingFolderStore.defaultURL)
         self.store = store
         let resolvedAppearance = AppStateStore.appearance ?? Self.systemAppearance()
         self.appearance = resolvedAppearance
@@ -57,6 +58,7 @@ final class AppState: ObservableObject {
 
         let pages = PageLibrary.scan(folderURL: store.folderURL, startHour: hour)
         self.pages = pages
+        self.folderAccessible = (try? FileManager.default.contentsOfDirectory(atPath: store.folderURL.path)) != nil
         let today = LogicalDay.logicalDate(from: Date(), startHour: hour)
         if let latest = pages.filter({ $0.date == today }).max(by: { $0.modified < $1.modified }),
            let document = try? store.read(at: latest.url) {
@@ -71,6 +73,7 @@ final class AppState: ObservableObject {
 
         self.scriptContext = ScriptContext.detect(session.text, systemIsCJK: EditorConfiguration.isCJKSystemLanguage)
         self.autosave = AutosaveCoordinator(session: session, storeProvider: { store })
+        autosave.dayStartHourProvider = { [weak self] in self?.dayStartHour ?? 4 }
         autosave.storeProvider = { [weak self] in self?.store ?? store }
         autosave.onSaved = { [weak self] _ in
             self?.saveErrorMessage = nil
@@ -88,6 +91,9 @@ final class AppState: ObservableObject {
                 AppDelegate.installMenuCleanup()
             }
         }.store(in: &cancellables)
+        if !folderAccessible && store.folderURL != WritingFolderStore.defaultURL {
+            saveErrorMessage = String(localized: "Writing folder is missing or moved. Choose another in Settings.")
+        }
     }
 
     private var cancellables: Set<AnyCancellable> = []
@@ -156,12 +162,26 @@ final class AppState: ObservableObject {
     }
 
     private func checkExternalModification() {
+        #if DEBUG
+        CaretTextView.caretLog.append("check draft=\(session.isDraft) url=\(session.document.fileURL.lastPathComponent) exists=\(FileManager.default.fileExists(atPath: session.document.fileURL.path))")
+        #endif
         guard !session.isDraft else { return }
         let url = session.document.fileURL
         guard let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
             .contentModificationDate
         else {
-            // Current page vanished externally (Finder delete / sync).
+            // Vanished: an external rename/move within the folder keeps the
+            // same inode; rebind instead of resurrecting the old name.
+            #if DEBUG
+            CaretTextView.caretLog.append("vanished identity=\(String(describing: session.fileIdentity)) match=\(String(describing: session.fileIdentity.flatMap { store.fileURL(matching: $0) }))")
+            #endif
+            if let identity = session.fileIdentity,
+               let moved = store.fileURL(matching: identity) {
+                session.rebind(to: moved)
+                refreshPages()
+                watchCurrentFile()
+                return
+            }
             openToday()
             return
         }
@@ -226,6 +246,7 @@ final class AppState: ObservableObject {
     }
 
     func openToday() {
+        refreshPages()
         if let latest = todayPages.max(by: { $0.modified < $1.modified }) {
             openPage(latest)
         } else {
@@ -310,11 +331,25 @@ final class AppState: ObservableObject {
     }
 
     private func restoreTrashed(_ op: (original: URL, trash: URL, content: String)) {
+        // Never clobber a file that now occupies the original path.
+        var destination = op.original
+        if FileManager.default.fileExists(atPath: destination.path) {
+            let base = op.original.deletingPathExtension().lastPathComponent + " (restored)"
+            destination = op.original.deletingPathExtension().appendingPathExtension("md")
+            destination = store.folderURL.appendingPathComponent(base).appendingPathExtension("md")
+            var index = 2
+            while FileManager.default.fileExists(atPath: destination.path) {
+                destination = store.folderURL
+                    .appendingPathComponent("\(base)-\(index)")
+                    .appendingPathExtension("md")
+                index += 1
+            }
+        }
         do {
-            try FileManager.default.moveItem(at: op.trash, to: op.original)
+            try FileManager.default.moveItem(at: op.trash, to: destination)
         } catch {
             // Trash may be TCC-protected; restore from the pre-delete snapshot.
-            try? op.content.data(using: .utf8)?.write(to: op.original, options: .atomic)
+            try? op.content.data(using: .utf8)?.write(to: destination, options: .atomic)
         }
         refreshPages()
     }

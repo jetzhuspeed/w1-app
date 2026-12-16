@@ -4,9 +4,13 @@ final class DocumentStore {
     let folderURL: URL
     private let fileManager = FileManager.default
 
-    init(folderURL: URL) {
+    init(folderURL: URL, createIfMissing: Bool = true) {
         self.folderURL = folderURL
-        try? fileManager.createDirectory(at: folderURL, withIntermediateDirectories: true)
+        // Never resurrect a stale custom folder that was moved or deleted;
+        // only the default folder is auto-created on first run.
+        if createIfMissing {
+            try? fileManager.createDirectory(at: folderURL, withIntermediateDirectories: true)
+        }
     }
 
     func createDocument(named base: String) throws -> WritingDocument {
@@ -24,6 +28,14 @@ final class DocumentStore {
 
     func write(_ text: String, to url: URL) throws {
         try Data(text.utf8).write(to: url, options: .atomic)
+    }
+
+    func fileURL(matching identity: (dev: UInt64, ino: UInt64)) -> URL? {
+        guard let urls = try? fileManager.contentsOfDirectory(at: folderURL, includingPropertiesForKeys: nil) else { return nil }
+        for url in urls where url.pathExtension.lowercased() == "md" {
+            if let ident = DocumentSession.identity(of: url), ident == identity { return url }
+        }
+        return nil
     }
 
     static func uniqueURL(for base: String, in folder: URL, excluding: URL? = nil) -> URL {

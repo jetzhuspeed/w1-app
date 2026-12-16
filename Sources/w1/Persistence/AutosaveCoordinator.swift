@@ -16,6 +16,8 @@ final class AutosaveCoordinator {
 
     private var debounceWorkItem: DispatchWorkItem?
     private var safetyWorkItem: DispatchWorkItem?
+    private var failureCount = 0
+    var dayStartHourProvider: () -> Int = { 4 }
 
     init(session: DocumentSession, storeProvider: @escaping () -> DocumentStore) {
         self.session = session
@@ -61,21 +63,44 @@ final class AutosaveCoordinator {
                 return true
             } catch {
                 onSaveFailure?(error.localizedDescription)
-                textDidChange()
+                failureCount += 1
+                let delay = min(30.0, pow(2.0, Double(failureCount)))
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    self?.saveNow()
+                }
                 return false
             }
         }
 
-        let url = session.document.fileURL
+        var url = session.document.fileURL
+        if !FileManager.default.fileExists(atPath: url.path) {
+            if let identity = session.fileIdentity,
+               let moved = store.fileURL(matching: identity) {
+                // External rename/move: follow the inode, keep the new name.
+                session.rebind(to: moved)
+                url = moved
+            } else {
+                // External delete: preserve under a fresh page name instead
+                // of resurrecting the vanished one.
+                let date = LogicalDay.filenameParts(url.lastPathComponent)?.date
+                    ?? LogicalDay.logicalDate(from: Date(), startHour: dayStartHourProvider())
+                url = PageLibrary.nextPageURL(in: store.folderURL, date: date)
+            }
+        }
         beforeSave?(url, session.text)
         do {
             try store.write(session.text, to: url)
             session.markSaved(as: savedDocument(at: url, store: store))
+            failureCount = 0
             onSaved?(url)
             return true
         } catch {
             onSaveFailure?(error.localizedDescription)
-            textDidChange()
+            failureCount += 1
+            let delay = min(30.0, pow(2.0, Double(failureCount)))
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.saveNow()
+            }
             return false
         }
     }

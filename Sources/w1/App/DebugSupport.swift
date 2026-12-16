@@ -389,6 +389,8 @@ enum DebugSupport {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 try? "openSidebar=\(String(format: "%.1f", ms))ms\n".write(toFile: "/tmp/w1-perfsidebar.txt", atomically: true, encoding: .utf8)
             }
+        case "vanishlog":
+            try? CaretTextView.caretLog.filter { $0.hasPrefix("vanished") || $0.hasPrefix("check") }.joined(separator: "\n").write(toFile: "/tmp/w1-vanishlog.txt", atomically: true, encoding: .utf8)
         case "sessionpath":
             let report = "doc=\(AppState.shared.session.document.fileURL.lastPathComponent) folder=\(AppState.shared.store.folderURL.path) accessible=\(AppState.shared.folderAccessible) draft=\(AppState.shared.session.isDraft) tvLen=\(Self.findTextView(in: NSApp.windows.first(where: { $0.isVisible })?.contentView)?.string.count ?? -1)\n"
             try? report.write(toFile: "/tmp/w1-sessionpath\(ProcessInfo.processInfo.environment["W1_CMD_SUFFIX"] ?? "").txt", atomically: true, encoding: .utf8)

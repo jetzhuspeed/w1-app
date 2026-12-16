@@ -45,3 +45,5 @@
 "Next Match" = "Nächster Treffer";
 "Close Find" = "Suchen schließen";
 "Find" = "Suchen schließen";
+
+"Writing folder is missing or moved. Choose another in Settings." = "Schreibordner fehlt oder wurde verschoben. Wähle einen anderen in den Einstellungen.";

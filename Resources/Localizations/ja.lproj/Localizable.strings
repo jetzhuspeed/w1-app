@@ -45,3 +45,5 @@
 "Next Match" = "次の一致";
 "Close Find" = "検索を閉じる";
 "Find" = "検索を閉じる";
+
+"Writing folder is missing or moved. Choose another in Settings." = "執筆フォルダが見つからないか移動されています。設定で別のフォルダを選択してください。";

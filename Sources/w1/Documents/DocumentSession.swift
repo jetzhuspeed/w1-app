@@ -9,6 +9,7 @@ final class DocumentSession: ObservableObject {
     /// Last content known to be on disk; lets the watcher ignore mtime-only
     /// touches (sync services) instead of spawning conflict copies.
     private(set) var lastSavedText = ""
+    private(set) var fileIdentity: (dev: UInt64, ino: UInt64)?
     var isDraft = false
     var draftDate = ""
 
@@ -23,6 +24,20 @@ final class DocumentSession: ObservableObject {
         self.document = document
         self.text = document.content
         self.lastSavedText = document.content
+        self.fileIdentity = Self.identity(of: document.fileURL)
+    }
+
+    nonisolated static func identity(of url: URL) -> (dev: UInt64, ino: UInt64)? {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let dev = attrs[.systemNumber] as? UInt64,
+              let ino = attrs[.systemFileNumber] as? UInt64 else { return nil }
+        return (dev, ino)
+    }
+
+    /// Rebind to a moved/renamed file without touching text or dirty state.
+    func rebind(to url: URL) {
+        document = WritingDocument(fileURL: url, content: text, lastModified: document.lastModified)
+        fileIdentity = Self.identity(of: url)
     }
 
     func load(_ document: WritingDocument, restoreCursor: Int? = nil, restoreScroll: CGFloat? = nil) {
@@ -30,6 +45,7 @@ final class DocumentSession: ObservableObject {
         self.document = document
         self.text = document.content
         self.lastSavedText = document.content
+        self.fileIdentity = Self.identity(of: document.fileURL)
         self.isDirty = false
         self.isDraft = false
         self.cursorLocation = restoreCursor ?? 0
@@ -53,6 +69,7 @@ final class DocumentSession: ObservableObject {
     func markSaved(as document: WritingDocument) {
         self.document = document
         lastSavedText = document.content
+        fileIdentity = Self.identity(of: document.fileURL)
         isDirty = false
         isDraft = false
     }
