@@ -429,12 +429,15 @@ enum DebugSupport {
             if let page = AppState.shared.pages.first(where: { $0.url.lastPathComponent == name }) {
                 AppState.shared.toggleFavorite(page)
             }
-        // Physical cursor hover pre-highlights an item, so arrow+Return only
-        // lands on item 1 when the cursor is not over the menu.
-        case "menukey":
+        // Physical cursor hover pre-highlights an item, so park the cursor away
+        // from the menu first; N down-arrows then Return select item N.
+        case let command where command.hasPrefix("menukey"):
+            let downs = Int(command.dropFirst("menukey".count).trimmingCharacters(in: .whitespaces)) ?? 1
             guard let menu = NSApp.windows.first(where: { String(describing: type(of: $0)).contains("MenuWindow") }) else { break }
             let t = ProcessInfo.processInfo.systemUptime
-            for (code, chars) in [(UInt16(125), "\u{f900}"), (UInt16(36), "\r")] {
+            var keys = Array(repeating: (UInt16(125), "\u{f900}"), count: max(1, downs))
+            keys.append((UInt16(36), "\r"))
+            for (code, chars) in keys {
                 for type in [NSEvent.EventType.keyDown, .keyUp] {
                     if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: t, windowNumber: menu.windowNumber, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code) {
                         NSApp.postEvent(event, atStart: false)
@@ -975,6 +978,35 @@ enum DebugSupport {
                 AppState.shared.deletePage(page)
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { dumpWindow() }
+        case let command where command.hasPrefix("trashdiag"):
+            let path = command.dropFirst("trashdiag".count).trimmingCharacters(in: .whitespaces)
+            let url = path.isEmpty ? AppState.shared.session.document.fileURL : URL(fileURLWithPath: path)
+            try? "pending \(url.path)".write(toFile: "/tmp/w1-trashdiag.txt", atomically: true, encoding: .utf8)
+            NSWorkspace.shared.recycle([url]) { trashed, error in
+                MainActor.assumeIsolated {
+                    var lines = ["recycle: " + (error.map { "\(($0 as NSError).domain) \(($0 as NSError).code)" } ?? "ok") + " trashed=\(trashed.count)"]
+                    do {
+                        var resulting: NSURL?
+                        try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
+                        lines.append("trashItem: ok \(resulting?.path ?? "")")
+                    } catch {
+                        lines.append("trashItem: \((error as NSError).domain) \((error as NSError).code)")
+                    }
+                    let dest = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash/w1diag-\(UUID().uuidString).md")
+                    do {
+                        try FileManager.default.moveItem(at: url, to: dest)
+                        lines.append("move: ok")
+                    } catch {
+                        lines.append("move: \((error as NSError).domain) \((error as NSError).code)")
+                    }
+                    try? lines.joined(separator: "\n").write(toFile: "/tmp/w1-trashdiag.txt", atomically: true, encoding: .utf8)
+                }
+            }
+        case let command where command.hasPrefix("trashpath "):
+            let url = URL(fileURLWithPath: String(command.dropFirst("trashpath ".count)).trimmingCharacters(in: .whitespaces))
+            let content = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            let page = PageInfo(url: url, date: "", sequence: 0, created: Date(), modified: Date(), title: DocumentTitleResolver.derive(from: content), preview: "", content: content)
+            AppState.shared.deletePage(page)
         case let command where command.hasPrefix("openpage "):
             AppState.shared.refreshPages()
             let name = String(command.dropFirst("openpage ".count))
