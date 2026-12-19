@@ -1,0 +1,53 @@
+/* w.1 UI strings — ko. Keys are the English source strings. */
+
+"About w.1" = "w.1 정보";
+"New Writing" = "새 글쓰기";
+"New Writing (⌘N)" = "새 글쓰기 (⌘N)";
+"Your Writing" = "내 글";
+"Search All Pages…" = "모든 페이지 검색…";
+"Save" = "저장";
+"Close Window" = "윈도우 닫기";
+"Undo" = "실행 취소";
+"Redo" = "실행 복원";
+"Find…" = "찾기…";
+"w.1 Help" = "w.1 도움말";
+"Hide Sidebar" = "사이드바 가리기";
+"Show Sidebar" = "사이드바 보기";
+"Hide Sidebar (⌃⌘S)" = "사이드바 가리기 (⌃⌘S)";
+"Appearance" = "모양";
+"Light" = "라이트";
+"Dark" = "다크";
+"Text Size" = "글자 크기";
+"Small" = "작게";
+"Default" = "기본";
+"Large" = "크게";
+"Extra Large" = "아주 크게";
+"Line Spacing" = "줄 간격";
+"Compact" = "좁게";
+"Relaxed" = "넓게";
+"Day starts at" = "하루 시작 시각";
+"Writing Folder" = "글쓰기 폴더";
+"Reveal in Finder" = "Finder에서 보기";
+"Change…" = "변경…";
+"Choose" = "선택";
+"Choose the folder where w.1 keeps your writing." = "w.1이 글을 저장할 폴더를 선택하세요.";
+"Language" = "언어";
+"System Default" = "시스템 따르기";
+"Restart to apply" = "재시작 후 적용";
+"Restart Now" = "지금 재시작";
+"Search all pages" = "모든 페이지 검색";
+"Can't read the writing folder. Choose another in Settings." = "글쓰기 폴더를 읽을 수 없습니다. 설정에서 다른 폴더를 선택하세요.";
+"Move to Trash" = "휴지통으로 이동";
+"Writing could not be saved" = "글을 저장할 수 없습니다";
+"OK" = "확인";
+
+"No matches" = "일치 없음";
+"Previous Match" = "이전 일치";
+"Next Match" = "다음 일치";
+"Close Find" = "찾기 닫기";
+"Find" = "찾기 닫기";
+
+"Writing folder is missing or moved. Choose another in Settings." = "글쓰기 폴더가 없거나 이동되었습니다. 설정에서 다른 폴더를 선택하세요.";
+"Favorites" = "즐겨찾기";
+"Add to Favorites" = "즐겨찾기에 추가";
+"Remove from Favorites" = "즐겨찾기에서 제거";

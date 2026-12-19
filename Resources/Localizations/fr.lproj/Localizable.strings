@@ -1,0 +1,53 @@
+/* w.1 UI strings — fr. Keys are the English source strings. */
+
+"About w.1" = "À propos de w.1";
+"New Writing" = "Nouveau texte";
+"New Writing (⌘N)" = "Nouveau texte (⌘N)";
+"Your Writing" = "Vos textes";
+"Search All Pages…" = "Rechercher dans toutes les pages…";
+"Save" = "Enregistrer";
+"Close Window" = "Fermer la fenêtre";
+"Undo" = "Annuler";
+"Redo" = "Rétablir";
+"Find…" = "Rechercher…";
+"w.1 Help" = "Aide w.1";
+"Hide Sidebar" = "Masquer la barre latérale";
+"Show Sidebar" = "Afficher la barre latérale";
+"Hide Sidebar (⌃⌘S)" = "Masquer la barre latérale (⌃⌘S)";
+"Appearance" = "Apparence";
+"Light" = "Clair";
+"Dark" = "Sombre";
+"Text Size" = "Taille du texte";
+"Small" = "Petite";
+"Default" = "Par défaut";
+"Large" = "Grande";
+"Extra Large" = "Très grande";
+"Line Spacing" = "Interligne";
+"Compact" = "Serré";
+"Relaxed" = "Aéré";
+"Day starts at" = "La journée commence à";
+"Writing Folder" = "Dossier d'écriture";
+"Reveal in Finder" = "Afficher dans le Finder";
+"Change…" = "Modifier…";
+"Choose" = "Choisir";
+"Choose the folder where w.1 keeps your writing." = "Choisissez le dossier où w.1 conserve vos textes.";
+"Language" = "Langue";
+"System Default" = "Suivre le système";
+"Restart to apply" = "Appliqué au redémarrage";
+"Restart Now" = "Redémarrer maintenant";
+"Search all pages" = "Rechercher dans toutes les pages";
+"Can't read the writing folder. Choose another in Settings." = "Dossier d'écriture illisible. Choisissez-en un autre dans Réglages.";
+"Move to Trash" = "Placer dans la corbeille";
+"Writing could not be saved" = "Le texte n'a pas pu être enregistré";
+"OK" = "OK";
+
+"No matches" = "Aucun résultat";
+"Previous Match" = "Résultat précédent";
+"Next Match" = "Résultat suivant";
+"Close Find" = "Fermer la recherche";
+"Find" = "Fermer la recherche";
+
+"Writing folder is missing or moved. Choose another in Settings." = "Le dossier d'écriture est absent ou a été déplacé. Choisissez-en un autre dans Réglages.";
+"Favorites" = "Favoris";
+"Add to Favorites" = "Ajouter aux favoris";
+"Remove from Favorites" = "Retirer des favoris";

@@ -1,0 +1,53 @@
+/* w.1 UI strings — ru. Keys are the English source strings. */
+
+"About w.1" = "О w.1";
+"New Writing" = "Новый текст";
+"New Writing (⌘N)" = "Новый текст (⌘N)";
+"Your Writing" = "Ваши тексты";
+"Search All Pages…" = "Поиск по всем страницам…";
+"Save" = "Сохранить";
+"Close Window" = "Закрыть окно";
+"Undo" = "Отменить";
+"Redo" = "Повторить";
+"Find…" = "Найти…";
+"w.1 Help" = "Справка w.1";
+"Hide Sidebar" = "Скрыть боковую панель";
+"Show Sidebar" = "Показать боковую панель";
+"Hide Sidebar (⌃⌘S)" = "Скрыть боковую панель (⌃⌘S)";
+"Appearance" = "Оформление";
+"Light" = "Светлое";
+"Dark" = "Тёмное";
+"Text Size" = "Размер текста";
+"Small" = "Мелкий";
+"Default" = "Обычный";
+"Large" = "Крупный";
+"Extra Large" = "Очень крупный";
+"Line Spacing" = "Межстрочный интервал";
+"Compact" = "Плотный";
+"Relaxed" = "Свободный";
+"Day starts at" = "День начинается в";
+"Writing Folder" = "Папка для текстов";
+"Reveal in Finder" = "Показать в Finder";
+"Change…" = "Изменить…";
+"Choose" = "Выбрать";
+"Choose the folder where w.1 keeps your writing." = "Выберите папку, в которой w.1 хранит ваши тексты.";
+"Language" = "Язык";
+"System Default" = "Как в системе";
+"Restart to apply" = "Применится после перезапуска";
+"Restart Now" = "Перезапустить сейчас";
+"Search all pages" = "Поиск по всем страницам";
+"Can't read the writing folder. Choose another in Settings." = "Не удаётся прочитать папку для текстов. Выберите другую в настройках.";
+"Move to Trash" = "В Корзину";
+"Writing could not be saved" = "Не удалось сохранить текст";
+"OK" = "ОК";
+
+"No matches" = "Нет совпадений";
+"Previous Match" = "Предыдущее совпадение";
+"Next Match" = "Следующее совпадение";
+"Close Find" = "Закрыть поиск";
+"Find" = "Закрыть поиск";
+
+"Writing folder is missing or moved. Choose another in Settings." = "Папка для текстов отсутствует или перемещена. Выберите другую в настройках.";
+"Favorites" = "Избранное";
+"Add to Favorites" = "Добавить в избранное";
+"Remove from Favorites" = "Убрать из избранного";

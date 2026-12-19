@@ -1,0 +1,53 @@
+/* w.1 UI strings — zh-Hant. Keys are the English source strings. */
+
+"About w.1" = "關於 w.1";
+"New Writing" = "新增寫作";
+"New Writing (⌘N)" = "新增寫作 (⌘N)";
+"Your Writing" = "你的寫作";
+"Search All Pages…" = "搜尋全部頁面…";
+"Save" = "儲存";
+"Close Window" = "關閉視窗";
+"Undo" = "復原";
+"Redo" = "重做";
+"Find…" = "尋找…";
+"w.1 Help" = "w.1 說明";
+"Hide Sidebar" = "隱藏側邊欄";
+"Show Sidebar" = "顯示側邊欄";
+"Hide Sidebar (⌃⌘S)" = "隱藏側邊欄 (⌃⌘S)";
+"Appearance" = "外觀";
+"Light" = "淺色";
+"Dark" = "深色";
+"Text Size" = "字級";
+"Small" = "小";
+"Default" = "預設";
+"Large" = "大";
+"Extra Large" = "特大";
+"Line Spacing" = "行距";
+"Compact" = "緊湊";
+"Relaxed" = "寬鬆";
+"Day starts at" = "每日開始於";
+"Writing Folder" = "寫作資料夾";
+"Reveal in Finder" = "在 Finder 中顯示";
+"Change…" = "更改…";
+"Choose" = "選擇";
+"Choose the folder where w.1 keeps your writing." = "選擇 w.1 存放你寫作的資料夾。";
+"Language" = "語言";
+"System Default" = "跟隨系統";
+"Restart to apply" = "重新啟動後生效";
+"Restart Now" = "立即重新啟動";
+"Search all pages" = "搜尋全部頁面";
+"Can't read the writing folder. Choose another in Settings." = "無法讀取寫作資料夾。請在設定中另選一個。";
+"Move to Trash" = "移到垃圾桶";
+"Writing could not be saved" = "寫作未能儲存";
+"OK" = "好";
+
+"No matches" = "無匹配";
+"Previous Match" = "上一個匹配";
+"Next Match" = "下一個匹配";
+"Close Find" = "關閉尋找";
+"Find" = "關閉尋找";
+
+"Writing folder is missing or moved. Choose another in Settings." = "寫作資料夾遺失或已被移動。請在設定中另選一個。";
+"Favorites" = "收藏";
+"Add to Favorites" = "加入收藏";
+"Remove from Favorites" = "移出收藏";
