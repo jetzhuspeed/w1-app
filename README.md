@@ -1,8 +1,36 @@
 # w.1
 
-A native macOS writing application designed for flow.
+I hesitate to call w.1 a writing app. It looks like a writing app and
+works like a writing app, but it is not a writing app. It is not a note
+taker either.
 
-Open. Write. Nothing else.
+I prefer to call it a tool. A meditation tool. A tool that helps you
+deep work — to focus, to remove stress, to focus again.
+
+The goal is better business outcomes: high-quality work, and feeling
+better while making it. Helping you write a better article was never
+my intent. You can of course write articles with it, and it serves
+that purpose well — but that is not where I am coming from.
+
+## What it refuses to add
+
+- **No account.** Open it and write.
+- **No autocorrect** and no similar nudges. Each one is a small
+  interruption, and interruption is what this tool exists to remove.
+- **No AI.** I am not anti-AI; I am intentional. An assistant inside
+  the page is one more voice asking for your attention.
+- **No cloud of its own.** Your words never leave your computer —
+  unless you yourself choose to put the writing folder in a cloud
+  drive such as iCloud. Then the files follow your choice, not mine.
+
+## What it is
+
+A native macOS app. One quiet page per day, plain Markdown files on
+your disk, autosave without a save button, a sidebar that stays out
+of the way, full screen when you want the world gone. Light or dark,
+four text sizes, three line spacings. Nothing else.
+
+I hope w.1 brings you five minutes of deep work every day. That's it.
 
 ## Build & Run
 
@@ -11,24 +39,17 @@ Open. Write. Nothing else.
 open build/w.1.app
 ```
 
-Requires Xcode command line tools (Swift 6+). No third-party dependencies.
+Requires macOS 13 or later and Xcode command line tools (Swift 6+).
+No third-party dependencies.
 
-## Documents
+## Files & architecture
 
-The product source of truth lives in `docs/`:
-
-- `PRODUCT.md` — vision, principles, scope, non-goals
-- `UI_SPEC.md` — interface and interaction model
-- `ARCHITECTURE.md` — technical architecture
-- `IMPLEMENTATION_PLAN.md` — original step plan (reference)
-
-## Architecture
-
-SwiftUI shell + AppKit `NSTextView` editor, local-first Markdown files.
+SwiftUI shell + AppKit `NSTextView` editor, local-first Markdown.
 
 ```
 NSTextView → DocumentSession → AutosaveCoordinator → DocumentStore → .md
 ```
 
-Writing lives in `~/Documents/w.1/` by default. Every document is a plain
-`.md` file readable by any editor. No database, no backend, no network.
+Writing lives in `~/Documents/w.1/` by default; the folder is yours to
+move. Every document is a plain `.md` file readable by any editor.
+No database, no backend, no network.

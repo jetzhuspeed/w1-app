@@ -1,19 +1,25 @@
 # Ayuda de w.1
 
-Abrir. Escribir. Nada más.
+w.1 no es una app de escritura, aunque lo parezca. Es una herramienta de meditación:
+un lugar silencioso para el trabajo profundo. Abrir. Escribir. Nada más.
 
-Sin nube. Sin IA. Sin cuenta. Tus archivos nunca salen de tu Mac.
-macOS nativo. Código abierto.
+Sin cuenta. Sin autocorrector. Sin IA — no porque esté contra la IA,
+sino porque cada voz extra en la página es una distracción más.
+Tus archivos se quedan en tu Mac salvo que tú mismo pongas la carpeta
+de escritura en una nube como iCloud.
 
 ## Escribir
 
 Abrir: la página de hoy donde la dejaste, o papel en blanco. Escribe.
 Se guarda solo. Cierra. Vuelve. Sigue ahí.
+Shift+Return salta la línea sin terminar el párrafo.
 
 ## Páginas
 
 Un archivo Markdown por página, con el nombre de su día. ⌘N nueva — vacía hasta
 la primera tecla. Las páginas vaciadas desaparecen. Las antiguas siguen siendo editables.
+Clic derecho en una página → Añadir a favoritos la fija arriba en la barra lateral;
+Quitar de favoritos la suelta.
 
 ## Buscar
 
@@ -38,6 +44,7 @@ Sin botón de guardar; ⌘S guarda ahora, en silencio. Clic derecho en una pági
 | ⌘F / ⌘⇧F | Buscar aquí / buscar en todo |
 | ⌘S | Guardar ahora |
 | ⌘Z / ⇧⌘Z | Deshacer / Rehacer |
+| Shift+Return | Salto de línea suave |
 | ⌃⌘F | Pantalla completa |
 | Esc | Cerrar / limpiar |
 | ⌘W | Cerrar ventana |
@@ -49,4 +56,4 @@ Sin botón de guardar; ⌘S guarda ahora, en silencio. Clic derecho en una pági
 ⌘, — apariencia, tamaño del texto (Pequeño/Por defecto/Grande/Extra grande), interlineado
 (Compacto/Por defecto/Holgado), inicio del día (4 h), carpeta, idioma (al reiniciar).
 
-Escribir.
+Cinco minutos de trabajo profundo cada día. Nada más.

@@ -1,19 +1,25 @@
 # w.1-help
 
-Openen. Schrijven. Verder niets.
+w.1 is geen schrijfapp, ook al lijkt het erop. Het is een meditatiehulpmiddel:
+een stille plek voor diep werk. Openen. Schrijven. Verder niets.
 
-Geen cloud. Geen AI. Geen account. Je bestanden verlaten je Mac nooit.
-Native macOS. Open source.
+Geen account. Geen autocorrectie. Geen AI — niet omdat ik anti-AI ben,
+maar omdat elke extra stem op de pagina weer een afleiding is.
+Je bestanden blijven op je Mac, tenzij je de schrijfmap zelf
+in een clouddrive zoals iCloud zet.
 
 ## Schrijven
 
 Openen: de pagina van vandaag waar je bleef, of leeg papier. Typ.
 Hij bewaart zichzelf. Sluit. Kom terug. Nog daar.
+Shift+Return breekt de regel zonder de alinea te beëindigen.
 
 ## Pagina's
 
 Eén Markdown-bestand per pagina, genoemd naar zijn dag. ⌘N nieuw — leeg tot
 de eerste toetsaanslag. Leeggemaakte pagina's verdwijnen. Oude pagina's blijven bewerkbaar.
+Rechtsklik op een pagina → Voeg toe aan favorieten speldt hem bovenaan de
+navigatiekolom; Verwijder uit favorieten laat los.
 
 ## Zoeken
 
@@ -38,6 +44,7 @@ Geen bewaarknop; ⌘S bewaart nu, stil. Rechtsklik op een pagina → prullenmand
 | ⌘F / ⌘⇧F | Zoek hier / zoek alles |
 | ⌘S | Bewaar nu |
 | ⌘Z / ⇧⌘Z | Herstel / Opnieuw |
+| Shift+Return | Zachte regelafbreking |
 | ⌃⌘F | Volledig scherm |
 | Esc | Sluit / wis |
 | ⌘W | Sluit venster |
@@ -49,4 +56,4 @@ Geen bewaarknop; ⌘S bewaart nu, stil. Rechtsklik op een pagina → prullenmand
 ⌘, — weergave, tekstgrootte (Klein/Standaard/Groot/Extra groot), regelafstand
 (Compact/Standaard/Ruim), dagstart (4 uur), map, taal (na herstart).
 
-Schrijven.
+Vijf minuten diep werk per dag. Meer niet.

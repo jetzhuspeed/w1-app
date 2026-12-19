@@ -1,19 +1,25 @@
 # Aide w.1
 
-Ouvrir. Écrire. Rien d'autre.
+w.1 n'est pas une app d'écriture, même si elle y ressemble. C'est un outil de méditation :
+un lieu silencieux pour le travail profond. Ouvrir. Écrire. Rien d'autre.
 
-Pas de cloud. Pas d'IA. Pas de compte. Vos fichiers ne quittent jamais votre Mac.
-macOS natif. Open source.
+Pas de compte. Pas de correction auto. Pas d'IA — non par anti-IA,
+mais parce que chaque voix de plus dans la page est une distraction de plus.
+Vos fichiers restent sur votre Mac, sauf si vous placez vous-même le dossier
+d'écriture dans un cloud comme iCloud.
 
 ## Écrire
 
 Ouvrir : la page du jour là où vous l'avez laissée, ou une page blanche. Tapez.
 Elle s'enregistre seule. Fermez. Revenez. Toujours là.
+Shift+Return va à la ligne sans terminer le paragraphe.
 
 ## Pages
 
 Un fichier Markdown par page, nommé par son jour. ⌘N nouvelle — vide jusqu'à
 la première frappe. Les pages vidées disparaissent. Les anciennes restent modifiables.
+Clic droit sur une page → Ajouter aux favoris l'épingle en haut de la barre latérale ;
+Retirer des favoris la relâche.
 
 ## Rechercher
 
@@ -38,6 +44,7 @@ sur une page → corbeille ; ⌘Z la ramène. Fichiers : `~/Documents/w.1`, Mark
 | ⌘F / ⌘⇧F | Chercher ici / tout rechercher |
 | ⌘S | Enregistrer maintenant |
 | ⌘Z / ⇧⌘Z | Annuler / Rétablir |
+| Shift+Return | Saut de ligne souple |
 | ⌃⌘F | Plein écran |
 | Esc | Fermer / effacer |
 | ⌘W | Fermer la fenêtre |
@@ -49,4 +56,4 @@ sur une page → corbeille ; ⌘Z la ramène. Fichiers : `~/Documents/w.1`, Mark
 ⌘, — apparence, taille du texte (Petite/Par défaut/Grande/Très grande), interligne
 (Serré/Par défaut/Aéré), début du jour (4 h), dossier, langue (au redémarrage).
 
-Écrire.
+Cinq minutes de travail profond chaque jour. C'est tout.
