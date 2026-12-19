@@ -53,3 +53,13 @@ NSTextView → DocumentSession → AutosaveCoordinator → DocumentStore → .md
 Writing lives in `~/Documents/w.1/` by default; the folder is yours to
 move. Every document is a plain `.md` file readable by any editor.
 No database, no backend, no network.
+
+## License
+
+The code is MIT — see [LICENSE](LICENSE). Use it, fork it, build on it,
+sell it; keep the notice.
+
+The name **w.1**, the icon, and the visual artwork (`Resources/AppIcon.icns`,
+`Resources/icon-master.png`, `Resources/icon-source.png`) are not part of
+that grant. They are my brand, all rights reserved. A fork ships under
+its own name and its own face.
