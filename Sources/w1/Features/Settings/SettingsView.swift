@@ -12,7 +12,7 @@ struct SettingsView: View {
                     Text(lang.label).tag(lang)
                 }
             }
-            .onChange(of: language) { _, newValue in newValue.apply() }
+            .onChange(of: language) { newValue in newValue.apply() }
 
             if language != AppLanguage.running {
                 HStack {
