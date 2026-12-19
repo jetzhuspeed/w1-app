@@ -291,12 +291,42 @@ final class AppState: ObservableObject {
         let isCurrent = page.url == session.document.fileURL && !session.isDraft
         NSWorkspace.shared.recycle([page.url]) { [weak self] trashed, error in
             MainActor.assumeIsolated {
-                guard let self, error == nil, let trashURL = trashed[page.url] ?? trashed.values.first else { return }
+                guard let self else { return }
+                var trashURL = trashed[page.url] ?? trashed.values.first
+                if trashURL == nil {
+                    // iCloud-managed folders can refuse the recycle/trashItem
+                    // put-back path (NSCocoaError 513); a plain move still works.
+                    trashURL = self.moveAsideToTrash(page.url)
+                }
+                guard let trashURL else {
+                    let alert = NSAlert()
+                    alert.messageText = "Couldn't Move to Trash"
+                    alert.informativeText = "\(page.title.text.isEmpty ? page.url.lastPathComponent : page.title.text)\n\(error?.localizedDescription ?? "The file could not be moved to the Trash.")"
+                    alert.runModal()
+                    return
+                }
                 self.trashUndoStack.append((original: page.url, trash: trashURL, content: page.content))
                 self.trashRedoStack.removeAll()
                 if isCurrent { self.openToday() }
                 self.refreshPages()
             }
+        }
+    }
+
+    private func moveAsideToTrash(_ url: URL) -> URL? {
+        let trashDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash", isDirectory: true)
+        var dest = trashDir.appendingPathComponent(url.lastPathComponent)
+        if FileManager.default.fileExists(atPath: dest.path) {
+            let base = url.deletingPathExtension().lastPathComponent
+            let ext = url.pathExtension
+            let unique = "\(base)-\(UUID().uuidString.prefix(8))"
+            dest = trashDir.appendingPathComponent(ext.isEmpty ? unique : "\(unique).\(ext)")
+        }
+        do {
+            try FileManager.default.moveItem(at: url, to: dest)
+            return dest
+        } catch {
+            return nil
         }
     }
 
