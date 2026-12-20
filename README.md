@@ -32,6 +32,20 @@ four text sizes, three line spacings. Nothing else.
 
 I hope w.1 brings you five minutes of deep work every day. That's it.
 
+## Thirteen languages, one quiet page
+
+The same page in every interface language w.1 speaks, each holding the
+opening of a public-domain classic in its own tongue. Seven in dark,
+six in light.
+
+| | | |
+|---|---|---|
+| ![简体中文 · 三国演义](showcase/zh-Hans-dark.png) | ![繁體中文 · 桃花源記](showcase/zh-Hant-dark.png) | ![日本語 · 吾輩は猫である](showcase/ja-dark.png) |
+| ![한국어 · 운수 좋은 날](showcase/ko-dark.png) | ![Русский · Анна Каренина](showcase/ru-dark.png) | ![العربية · ألف ليلة وليلة](showcase/ar-dark.png) |
+| ![Deutsch · Die Verwandlung](showcase/de-dark.png) | ![English · Pride and Prejudice](showcase/en-light.png) | ![Français · La Parure](showcase/fr-light.png) |
+| ![Español · Don Quijote](showcase/es-light.png) | ![Português · Memórias Póstumas de Brás Cubas](showcase/pt-light.png) | ![Italiano · Pinocchio](showcase/it-light.png) |
+| ![Nederlands · Max Havelaar](showcase/nl-light.png) | | |
+
 ## Build & Run
 
 ```sh
