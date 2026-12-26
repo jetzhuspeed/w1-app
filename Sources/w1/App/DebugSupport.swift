@@ -754,6 +754,14 @@ enum DebugSupport {
                 tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
                 tv.insertText(".", replacementRange: tv.selectedRange())
                 report += "emptyParaAfterCJK=\((tv.string as NSString).substring(from: (tv.string as NSString).length - 1))\n"
+                tv.string = "中文段落\u{2028}Why I created w"
+                tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+                tv.insertText(".", replacementRange: tv.selectedRange())
+                report += "softBreakEnglishTail=\((tv.string as NSString).substring(from: (tv.string as NSString).length - 1))\n"
+                tv.string = "中文段落\u{2028}"
+                tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
+                tv.insertText(".", replacementRange: tv.selectedRange())
+                report += "softBreakEmptyTail=\((tv.string as NSString).substring(from: (tv.string as NSString).length - 1))\n"
                 tv.string = "中文段落。\nWhy I created w"
                 tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
                 NSPasteboard.general.clearContents()

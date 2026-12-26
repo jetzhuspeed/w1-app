@@ -109,13 +109,20 @@ enum ScriptContext {
     /// Punctuation aid context is the paragraph being typed, not the whole
     /// document: an English sentence inside a CJK page keeps ASCII points.
     /// Empty paragraphs inherit the nearest non-empty preceding paragraph.
+    /// A soft break (U+2028) starts a fresh input line: it neither carries
+    /// the CJK line above into the new line's context nor inherits into an
+    /// empty one, so English typed after Shift+Return keeps ASCII points.
     static func wantsFullwidthPunctuation(in text: NSString, at location: Int) -> Bool {
+        let separators = CharacterSet(charactersIn: "\n\u{2028}")
         var end = location
         while true {
-            let found = text.range(of: "\n", options: .backwards, range: NSRange(location: 0, length: end))
+            let found = text.rangeOfCharacter(from: separators, options: .backwards, range: NSRange(location: 0, length: end))
             let start = found.location == NSNotFound ? 0 : found.location + 1
             if end > start {
                 return containsCJK(text, NSRange(location: start, length: end - start))
+            }
+            if found.location != NSNotFound, text.character(at: found.location) == 0x2028 {
+                return false
             }
             guard start > 0 else { return false }
             end = start - 1
