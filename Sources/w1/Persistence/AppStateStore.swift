@@ -6,6 +6,7 @@ enum AppStateStore {
     private enum Key {
         static let appearance = "appearance"
         static let writingFolderPath = "writingFolderPath"
+        static let writingFolderBookmark = "writingFolderBookmark"
         static let dayStartHour = "dayStartHour"
         static let textSize = "textSize"
         static let lineSpacing = "lineSpacing"
@@ -20,6 +21,11 @@ enum AppStateStore {
     static var writingFolderPath: String? {
         get { defaults.string(forKey: Key.writingFolderPath) }
         set { defaults.set(newValue, forKey: Key.writingFolderPath) }
+    }
+
+    static var writingFolderBookmark: Data? {
+        get { defaults.data(forKey: Key.writingFolderBookmark) }
+        set { defaults.set(newValue, forKey: Key.writingFolderBookmark) }
     }
 
     static var textSize: Int {

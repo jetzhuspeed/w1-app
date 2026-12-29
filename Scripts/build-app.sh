@@ -5,12 +5,13 @@ cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
 
 # Release ships a universal binary (Apple Silicon + Intel); debug stays native for fast iteration.
-if [ "$CONFIG" = "release" ]; then
-  swift build -c "$CONFIG" --arch arm64 --arch x86_64
-  BIN="$(swift build -c "$CONFIG" --arch arm64 --arch x86_64 --show-bin-path)/w1"
+if [ "$CONFIG" = "release" ] || [ "$CONFIG" = "mas" ]; then
+  swift build -c release --arch arm64 --arch x86_64
+  BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/w1"
   # ~/Documents is a file-provider domain (OneDrive): it stamps com.apple.provenance
   # on every file, which Developer ID codesign rejects. Assemble and sign outside it.
   WORK="$HOME/w1-build"
+  if [ "$CONFIG" = "mas" ]; then WORK="$HOME/w1-build-mas"; fi
 else
   swift build -c "$CONFIG"
   BIN="$(swift build -c "$CONFIG" --show-bin-path)/w1"
@@ -46,5 +47,34 @@ if [ "$CONFIG" = "release" ]; then
   rm -rf build/w.1.app
   ditto --noextattr --noqtn "$APP" build/w.1.app
   echo "Signed $APP (clean, for notarization/zip)"
+elif [ "$CONFIG" = "mas" ]; then
+  if [ -f Resources/embedded.provisionprofile ]; then
+    ditto --noextattr --noqtn Resources/embedded.provisionprofile "$APP/Contents/embedded.provisionprofile"
+  fi
+  IDENTITY="${MAS_SIGN_IDENTITY:-Apple Distribution: Junxian Zhu (FYBSAC9N65)}"
+  if security find-identity -v -p codesigning | grep -qF "$IDENTITY"; then
+    codesign --force --options runtime --timestamp \
+      --entitlements Resources/w1-mas.entitlements --sign "$IDENTITY" "$APP"
+    INSTALL_ID="${MAS_INSTALL_IDENTITY:-3rd Party Mac Developer Installer: Junxian Zhu (FYBSAC9N65)}"
+    if security find-identity -v | grep -qF "$INSTALL_ID"; then
+      productbuild --component "$APP" /Applications --sign "$INSTALL_ID" build/w.1-mas.pkg
+      echo "Built build/w.1-mas.pkg (for Transporter upload)"
+    else
+      echo "No installer identity '$INSTALL_ID'; skipped pkg (app only)."
+    fi
+  else
+    # No Apple Distribution cert yet: ad-hoc signature so the sandbox can be
+    # exercised locally. Such a build cannot be uploaded to App Store Connect.
+    echo "No '$IDENTITY' in keychain; ad-hoc signing for LOCAL TESTING only."
+    codesign --force --options runtime --entitlements Resources/w1-mas.entitlements --sign - "$APP"
+  fi
+  codesign --verify --strict "$APP"
+  rm -rf build/w.1-mas.app
+  ditto --noextattr --noqtn "$APP" build/w.1-mas.app
+  echo "Signed $APP (sandboxed MAS flavor)"
 fi
-echo "Built build/w.1.app"
+if [ "$CONFIG" = "mas" ]; then
+  echo "Built build/w.1-mas.app"
+else
+  echo "Built build/w.1.app"
+fi

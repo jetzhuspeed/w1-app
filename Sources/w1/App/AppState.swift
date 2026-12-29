@@ -45,7 +45,7 @@ final class AppState: ObservableObject {
     }
 
     private init() {
-        let resolvedFolder = WritingFolderStore.resolve()
+        let resolvedFolder = SandboxFolderAccess.launchFolder ?? WritingFolderStore.resolve()
         let store = DocumentStore(folderURL: resolvedFolder, createIfMissing: resolvedFolder == WritingFolderStore.defaultURL)
         self.store = store
         let resolvedAppearance = AppStateStore.appearance ?? Self.systemAppearance()
@@ -490,6 +490,7 @@ final class AppState: ObservableObject {
 
     func changeWritingFolder(to url: URL) {
         leaveCurrentPage()
+        SandboxFolderAccess.switchAccess(to: url)
         store = DocumentStore(folderURL: url)
         AppStateStore.writingFolderPath = url.path
         watcher = nil

@@ -6,6 +6,11 @@ struct W1App: App {
 
     init() {
         NSWindow.allowsAutomaticWindowTabbing = false
+        // Must precede the first AppState access: SwiftUI evaluates `body`
+        // before applicationWillFinishLaunching, and the sandbox folder grant
+        // has to be in place before the store resolves its folder.
+        AppDelegate.exitIfAnotherInstanceRunning()
+        SandboxFolderAccess.prepareAtLaunch()
     }
 
     var body: some Scene {

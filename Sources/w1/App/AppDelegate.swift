@@ -44,15 +44,20 @@ final class MenuCleanupDelegate: NSObject, NSMenuDelegate {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let menuCleanup = MenuCleanupDelegate()
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        // Single instance: a second launch activates the existing one instead
-        // of opening a competing autosave writer on the same folder.
+
+    /// Single instance: a second launch activates the existing one instead
+    /// of opening a competing autosave writer on the same folder. Runs before
+    /// the sandbox folder prompt so a duplicate launch never shows a panel.
+    static func exitIfAnotherInstanceRunning() {
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
             .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
         if let existing = others.first {
             existing.activate(options: [.activateAllWindows])
             exit(0)
         }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSWindow.allowsAutomaticWindowTabbing = false
         NSApp.activate(ignoringOtherApps: true)
