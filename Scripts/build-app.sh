@@ -52,9 +52,22 @@ elif [ "$CONFIG" = "mas" ]; then
     ditto --noextattr --noqtn Resources/embedded.provisionprofile "$APP/Contents/embedded.provisionprofile"
   fi
   IDENTITY="${MAS_SIGN_IDENTITY:-Apple Distribution: Junxian Zhu (FYBSAC9N65)}"
+  ENT="Resources/w1-mas.entitlements"
+  if [ -f "$APP/Contents/embedded.provisionprofile" ]; then
+    # App Store signatures carry the profile's application/team identifiers.
+    PROF="$(mktemp)"
+    security cms -D -i "$APP/Contents/embedded.provisionprofile" > "$PROF"
+    APPID="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$PROF")"
+    TEAM="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.team-identifier' "$PROF")"
+    rm -f "$PROF"
+    ENT="$(mktemp /tmp/w1-entitlements.XXXXXX)"
+    cp Resources/w1-mas.entitlements "$ENT"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $APPID" "$ENT"
+    /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $TEAM" "$ENT"
+  fi
   if security find-identity -v -p codesigning | grep -qF "$IDENTITY"; then
     codesign --force --options runtime --timestamp \
-      --entitlements Resources/w1-mas.entitlements --sign "$IDENTITY" "$APP"
+      --entitlements "$ENT" --sign "$IDENTITY" "$APP"
     INSTALL_ID="${MAS_INSTALL_IDENTITY:-3rd Party Mac Developer Installer: Junxian Zhu (FYBSAC9N65)}"
     if security find-identity -v | grep -qF "$INSTALL_ID"; then
       productbuild --component "$APP" /Applications --sign "$INSTALL_ID" build/w.1-mas.pkg
@@ -68,6 +81,7 @@ elif [ "$CONFIG" = "mas" ]; then
     echo "No '$IDENTITY' in keychain; ad-hoc signing for LOCAL TESTING only."
     codesign --force --options runtime --entitlements Resources/w1-mas.entitlements --sign - "$APP"
   fi
+  [ "$ENT" = "Resources/w1-mas.entitlements" ] || rm -f "$ENT"
   codesign --verify --strict "$APP"
   rm -rf build/w.1-mas.app
   ditto --noextattr --noqtn "$APP" build/w.1-mas.app
